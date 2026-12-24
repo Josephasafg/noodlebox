@@ -352,7 +352,9 @@
     min-height: 36px;
     font-size: 12px;
   }
+  /* A set minimum lets a full list squeeze its rows below their text. */
   .row {
+    flex: none;
     min-height: 54px;
   }
   /* Keyboard hints, on a device without one. */

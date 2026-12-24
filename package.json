@@ -11,9 +11,15 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "app:sync": "tsc -b && vite build --base=/ && cap sync ios",
+    "app:ios": "cap open ios",
+    "app:version": "node scripts/app-version.mjs",
+    "app:release:ios": "npm run app:sync && scripts/release-ios.sh"
   },
   "dependencies": {
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
     "pdfjs-dist": "^6.2.108",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
@@ -24,6 +30,7 @@
     "@rolldown/binding-darwin-arm64": "^1.0.0-rc.17"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
     "@eslint/js": "^10.0.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
