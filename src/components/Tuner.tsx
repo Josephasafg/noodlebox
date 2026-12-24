@@ -11,7 +11,7 @@
 // Speaks the same visual language as ScaleMenu so the two feel like siblings.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { startPitchStream, type PitchStream, type PitchSample } from '../audio/pitch'
+import { SIGNAL_FLOOR, startPitchStream, type PitchStream, type PitchSample } from '../audio/pitch'
 import { playReferenceTone, type ToneHandle } from '../audio/reference-tone'
 import {
   TUNINGS,
@@ -19,15 +19,30 @@ import {
   tuningById,
   type TuningDef,
 } from '../theory/tuning'
-import { Portal } from './Portal'
+import { Sheet } from './Sheet'
 import styles from './Tuner.module.css'
 
 type Mode = 'idle' | 'requesting' | 'live' | 'denied' | 'reference'
+
+interface LiveState {
+  sample: PitchSample
+  reading: Reading | null
+  /** True while `reading` is the last lock being held, not a live one. */
+  stale: boolean
+}
+const SILENT: LiveState = { sample: { freq: null, rms: 0, clarity: 0 }, reading: null, stale: false }
 
 const SMOOTHING = 0.35           // EMA factor on cents (lower = smoother)
 const IN_TUNE_CENTS = 5          // ±5¢ counts as in-tune
 const STAY_IN_TUNE_MS = 600      // hold within band this long → mark string good
 const STRING_GOOD_RESET_MS = 8000 // forget a "good" verdict after this idle
+/**
+ * How long the last lock stays on screen once the note stops being trackable.
+ * A plucked string fades into the room within a couple of seconds, and blanking
+ * the moment it does leaves nothing to read — the reading you wanted is gone
+ * before you can look up from the tuning peg.
+ */
+const HOLD_MS = 1500
 
 function useLandscapeMobile(): boolean {
   const query = '(max-height: 520px) and (orientation: landscape)'
@@ -51,12 +66,14 @@ export function Tuner() {
   const [mode, setMode] = useState<Mode>('idle')
   const [error, setError] = useState<string | null>(null)
 
-  // Live pitch state — held in refs and surfaced via setSample at ~30fps
-  const [sample, setSample] = useState<PitchSample>({ freq: null, rms: 0, clarity: 0 })
-  const smoothCentsRef = useRef<number | null>(null)
+  // Live pitch state — replaced wholesale by the mic callback at ~30fps.
+  const [live, setLive] = useState<LiveState>(SILENT)
+  const { sample, reading, stale } = live
   const inTuneSinceRef = useRef<number | null>(null)
-  const goodMapRef = useRef<Map<number, number>>(new Map()) // stringIdx -> timestamp
-  const [tickVer, setTickVer] = useState(0) // forces re-render when goodMap changes
+  const [goodMap, setGoodMap] = useState<ReadonlyMap<number, number>>(() => new Map())
+  const lastGoodRef = useRef<Map<number, number>>(new Map())
+
+  const [micInfo, setMicInfo] = useState<{ deviceLabel: string; sampleRate: number } | null>(null)
 
   const streamRef = useRef<PitchStream | null>(null)
   const toneRef = useRef<ToneHandle | null>(null)
@@ -64,20 +81,42 @@ export function Tuner() {
 
   const tuning: TuningDef = useMemo(() => tuningById(tuningId), [tuningId])
 
-  // Resolve current detected string + cents
-  const reading = useMemo(() => {
-    if (!sample.freq) return null
-    const r = nearestString(sample.freq, tuning)
-    // Smooth cents with an EMA so the needle doesn't jitter
-    const prev = smoothCentsRef.current
-    const next = prev == null ? r.cents : prev + SMOOTHING * (r.cents - prev)
-    smoothCentsRef.current = next
-    return { ...r, smoothCents: next }
-  }, [sample, tuning])
+  // The mic callback resolves the string and smooths the needle itself, so it
+  // needs the tuning that is current at the moment a sample lands rather than
+  // the one captured when the stream started.
+  const tuningRef = useRef(tuning)
+  useEffect(() => { tuningRef.current = tuning }, [tuning])
+  const smoothRef = useRef<{ index: number; cents: number } | null>(null)
+  const lastLockRef = useRef(0)
+
+  const onSample = useCallback((pitch: PitchSample) => {
+    const now = performance.now()
+    if (!pitch.freq) {
+      setLive((prev) => {
+        const holding = prev.reading && now - lastLockRef.current < HOLD_MS
+        return holding
+          ? { sample: pitch, reading: prev.reading, stale: true }
+          : { sample: pitch, reading: null, stale: false }
+      })
+      return
+    }
+    lastLockRef.current = now
+    const r = nearestString(pitch.freq, tuningRef.current)
+    // EMA on cents so the needle doesn't jitter, restarted whenever the
+    // detected string changes — otherwise the needle sweeps the whole dial on
+    // its way to a string you have only just started playing.
+    const prev = smoothRef.current
+    const cents =
+      prev && prev.index === r.index
+        ? prev.cents + SMOOTHING * (r.cents - prev.cents)
+        : r.cents
+    smoothRef.current = { index: r.index, cents }
+    setLive({ sample: pitch, reading: { ...r, smoothCents: cents }, stale: false })
+  }, [])
 
   // Track "in tune for STAY_IN_TUNE_MS" → mark string good + haptic
   useEffect(() => {
-    if (!reading) {
+    if (!reading || stale) {
       inTuneSinceRef.current = null
       return
     }
@@ -89,33 +128,32 @@ export function Tuner() {
     if (inTuneSinceRef.current == null) {
       inTuneSinceRef.current = performance.now()
     } else if (performance.now() - inTuneSinceRef.current >= STAY_IN_TUNE_MS) {
-      const map = goodMapRef.current
-      const prev = map.get(reading.index) ?? 0
       const now = performance.now()
-      if (now - prev > 500) {
-        map.set(reading.index, now)
+      // Bookkeeping is kept alongside the state so the buzz can fire here,
+      // outside the updater, which React is free to run more than once.
+      if (now - (lastGoodRef.current.get(reading.index) ?? 0) > 500) {
+        lastGoodRef.current.set(reading.index, now)
         if ('vibrate' in navigator) {
           try { navigator.vibrate(40) } catch { /* ignore */ }
         }
-        setTickVer((v) => v + 1)
+        setGoodMap((prev) => new Map(prev).set(reading.index, now))
       }
     }
-  }, [reading])
+  }, [reading, stale])
 
   // Periodically expire "good" verdicts so they don't stick forever
   useEffect(() => {
     if (mode !== 'live') return
     const id = window.setInterval(() => {
       const now = performance.now()
-      const map = goodMapRef.current
-      let changed = false
-      for (const [k, t] of map) {
-        if (now - t > STRING_GOOD_RESET_MS) {
-          map.delete(k)
-          changed = true
-        }
+      for (const [k, t] of lastGoodRef.current) {
+        if (now - t > STRING_GOOD_RESET_MS) lastGoodRef.current.delete(k)
       }
-      if (changed) setTickVer((v) => v + 1)
+      setGoodMap((prev) => {
+        const kept = new Map(prev)
+        for (const [k, t] of prev) if (now - t > STRING_GOOD_RESET_MS) kept.delete(k)
+        return kept.size === prev.size ? prev : kept
+      })
     }, 1000)
     return () => window.clearInterval(id)
   }, [mode])
@@ -131,10 +169,13 @@ export function Tuner() {
     toneRef.current = null
     setMode('idle')
     setError(null)
-    smoothCentsRef.current = null
+    smoothRef.current = null
+    lastLockRef.current = 0
     inTuneSinceRef.current = null
-    goodMapRef.current.clear()
-    setSample({ freq: null, rms: 0, clarity: 0 })
+    setGoodMap(new Map())
+    lastGoodRef.current.clear()
+    setLive(SILENT)
+    setMicInfo(null)
     triggerRef.current?.focus()
   }, [])
 
@@ -162,8 +203,9 @@ export function Tuner() {
     setMode('requesting')
     setError(null)
     try {
-      const s = await startPitchStream((pitch) => setSample(pitch))
+      const s = await startPitchStream(onSample)
       streamRef.current = s
+      setMicInfo({ deviceLabel: s.deviceLabel, sampleRate: s.sampleRate })
       setMode('live')
     } catch (err) {
       console.warn('mic start failed', err)
@@ -174,7 +216,7 @@ export function Tuner() {
       )
       setMode('denied')
     }
-  }, [])
+  }, [onSample])
 
   const playStringTone = useCallback(async (idx: number) => {
     toneRef.current?.stop()
@@ -187,11 +229,7 @@ export function Tuner() {
   }, [tuning])
 
   // ===== render helpers
-  const goodSet = useMemo(() => {
-    // included so React picks up tickVer changes for the strings row
-    void tickVer
-    return new Set(goodMapRef.current.keys())
-  }, [tickVer])
+  const goodSet = useMemo(() => new Set(goodMap.keys()), [goodMap])
 
   return (
     <>
@@ -199,150 +237,158 @@ export function Tuner() {
         ref={triggerRef}
         type="button"
         className={styles.trigger}
+        data-dock="item"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label="Open tuner"
       >
-        <TuningForkIcon />
-        <span className={styles.triggerLabel}>tune</span>
+        <span className={styles.triggerIcon} data-dock="icon">
+          <TuningForkIcon size={18} />
+        </span>
+        <span data-dock="label">tune</span>
       </button>
 
       {open && (
-        <Portal>
-          <div className={styles.scrim} onClick={() => void closeDrawer()} aria-hidden="true" />
-          <div
-            className={styles.drawer}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Guitar tuner"
+        <Sheet
+          label="Guitar tuner"
+          className={styles.drawer}
+          scrimClassName={styles.scrim}
+          onClose={() => void closeDrawer()}
+          fullInLandscape
+        >
+          <button
+            type="button"
+            className={styles.close}
+            onClick={() => void closeDrawer()}
+            aria-label="Close"
           >
-            <button
-              type="button"
-              className={styles.close}
-              onClick={() => void closeDrawer()}
-              aria-label="Close"
-            >
-              ✕
-            </button>
+            ✕
+          </button>
 
-            {isLandscape ? (
-              <LandscapeBody
-                tuning={tuning}
+          {isLandscape ? (
+            <LandscapeBody
+              tuning={tuning}
+              mode={mode}
+              error={error}
+              sample={sample}
+              reading={reading}
+              stale={stale}
+              goodSet={goodSet}
+              onEnable={() => void enableMic()}
+              onUseReference={() => setMode('reference')}
+              playStringTone={(i) => void playStringTone(i)}
+            />
+          ) : (
+          <>
+          {/* LEFT — tuning picker */}
+          <div>
+            <span className={styles.label}>Tuning</span>
+            <div className={styles.tuningList} role="radiogroup" aria-label="Tuning">
+              {TUNINGS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={t.id === tuningId}
+                  className={`${styles.tuning} ${t.id === tuningId ? styles.tuningOn : ''}`}
+                  onClick={() => {
+                    setTuningId(t.id)
+                    setGoodMap(new Map())
+                    lastGoodRef.current.clear()
+                    smoothRef.current = null
+                  }}
+                >
+                  <span className={styles.tuningName}>{t.displayName}</span>
+                  <span className={styles.tuningNotes}>
+                    {t.strings.map((s) => s.name).join(' ')}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* RIGHT — meter or splash */}
+          <div className={styles.main}>
+            {mode === 'idle' || mode === 'requesting' || mode === 'denied' ? (
+              <PermSplash
                 mode={mode}
                 error={error}
-                sample={sample}
-                reading={reading}
-                goodSet={goodSet}
                 onEnable={() => void enableMic()}
                 onUseReference={() => setMode('reference')}
-                playStringTone={(i) => void playStringTone(i)}
               />
             ) : (
-            <>
-            {/* LEFT — tuning picker */}
-            <div>
-              <span className={styles.label}>Tuning</span>
-              <div className={styles.tuningList} role="radiogroup" aria-label="Tuning">
-                {TUNINGS.map((t) => (
+              <>
+                <div className={styles.modeRow}>
+                  <span title={micInfo ? `${micInfo.deviceLabel || 'default input'} · ${micInfo.sampleRate} Hz` : undefined}>
+                    {mode === 'live' ? `● ${micLabel(micInfo)}` : '· reference tones'}
+                  </span>
                   <button
-                    key={t.id}
                     type="button"
-                    role="radio"
-                    aria-checked={t.id === tuningId}
-                    className={`${styles.tuning} ${t.id === tuningId ? styles.tuningOn : ''}`}
+                    className={styles.modeBtn}
                     onClick={() => {
-                      setTuningId(t.id)
-                      goodMapRef.current.clear()
-                      setTickVer((v) => v + 1)
+                      if (mode === 'live') {
+                        void streamRef.current?.stop().then(() => {
+                          streamRef.current = null
+                          setMode('reference')
+                        })
+                      } else {
+                        void enableMic()
+                      }
                     }}
                   >
-                    <span className={styles.tuningName}>{t.displayName}</span>
-                    <span className={styles.tuningNotes}>
-                      {t.strings.map((s) => s.name).join(' ')}
-                    </span>
+                    {mode === 'live' ? 'switch to reference' : 'use mic instead'}
                   </button>
-                ))}
-              </div>
-            </div>
+                </div>
 
-            {/* RIGHT — meter or splash */}
-            <div className={styles.main}>
-              {mode === 'idle' || mode === 'requesting' || mode === 'denied' ? (
-                <PermSplash
-                  mode={mode}
-                  error={error}
-                  onEnable={() => void enableMic()}
-                  onUseReference={() => setMode('reference')}
-                />
-              ) : (
-                <>
-                  <div className={styles.modeRow}>
-                    <span>{mode === 'live' ? '● listening' : '· reference tones'}</span>
-                    <button
-                      type="button"
-                      className={styles.modeBtn}
-                      onClick={() => {
-                        if (mode === 'live') {
-                          void streamRef.current?.stop().then(() => {
-                            streamRef.current = null
-                            setMode('reference')
-                          })
-                        } else {
-                          void enableMic()
-                        }
-                      }}
-                    >
-                      {mode === 'live' ? 'switch to reference' : 'use mic instead'}
-                    </button>
+                <Gauge cents={reading?.smoothCents ?? 0} active={!!reading && !stale} />
+
+                <div className={`${styles.readout} ${stale ? styles.readoutHeld : ''}`}>
+                  <div className={styles.note}>
+                    {reading ? reading.target.name : '—'}
                   </div>
-
-                  <Gauge cents={reading?.smoothCents ?? 0} active={!!reading} />
-
-                  <div className={styles.readout}>
-                    <div className={styles.note}>
-                      {reading ? reading.target.name : '—'}
-                    </div>
-                    <div className={statusClass(reading?.smoothCents)}>
-                      {centsLabel(reading?.smoothCents)}
-                    </div>
-                    <div className={styles.hz}>
-                      {sample.freq
-                        ? `${sample.freq.toFixed(1)} hz · target ${reading?.target.freq.toFixed(1)}`
-                        : 'play any string'}
-                    </div>
+                  <div className={statusClass(reading?.smoothCents)}>
+                    {centsLabel(reading?.smoothCents)}
                   </div>
-
-                  <div className={styles.strings} role="list">
-                    {tuning.strings.map((str, i) => {
-                      const isActive = mode === 'live' && reading?.index === i
-                      const isGood = goodSet.has(i)
-                      const cls = `${styles.string} ${isActive ? styles.stringActive : ''} ${
-                        isGood ? styles.stringGood : ''
-                      }`
-                      return (
-                        <button
-                          key={i}
-                          type="button"
-                          className={cls}
-                          onClick={() => void playStringTone(i)}
-                          aria-label={`Play reference tone for ${str.name} (${str.freq.toFixed(1)} Hz)`}
-                        >
-                          <span className={styles.stringName}>{str.name}</span>
-                          <span className={styles.stringHz}>
-                            {str.freq.toFixed(0)} Hz
-                          </span>
-                        </button>
-                      )
-                    })}
+                  <div className={styles.hz}>
+                    {sample.freq
+                      ? `${sample.freq.toFixed(1)} hz · target ${reading?.target.freq.toFixed(1)}`
+                      : listeningHint(mode, sample.rms, stale)}
                   </div>
-                </>
-              )}
-            </div>
-            </>
+                  {mode === 'live' && (
+                    <LevelMeter rms={sample.rms} locked={!!sample.freq} holding={stale} />
+                  )}
+                </div>
+
+                <div className={styles.strings} role="list">
+                  {tuning.strings.map((str, i) => {
+                    const isActive = mode === 'live' && !stale && reading?.index === i
+                    const isGood = goodSet.has(i)
+                    const cls = `${styles.string} ${isActive ? styles.stringActive : ''} ${
+                      isGood ? styles.stringGood : ''
+                    }`
+                    return (
+                      <button
+                        key={i}
+                        type="button"
+                        className={cls}
+                        onClick={() => void playStringTone(i)}
+                        aria-label={`Play reference tone for ${str.name} (${str.freq.toFixed(1)} Hz)`}
+                      >
+                        <span className={styles.stringName}>{str.name}</span>
+                        <span className={styles.stringHz}>
+                          {str.freq.toFixed(0)} Hz
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </>
             )}
           </div>
-        </Portal>
+          </>
+          )}
+        </Sheet>
       )}
     </>
   )
@@ -458,7 +504,7 @@ function Gauge({ cents, active }: { cents: number; active: boolean }) {
     status === 'good' ? 'var(--tune-good)' :
     status === 'warn' ? 'var(--tune-warn)' :
     status === 'bad'  ? 'var(--tune-flat)' :
-    'rgba(42,30,58,0.35)'
+    'var(--ink-muted)'
 
   const tip = polar(R - 18, -90 + angle)
 
@@ -476,7 +522,7 @@ function Gauge({ cents, active }: { cents: number; active: boolean }) {
         <path d={ZONE_PATH} stroke="var(--tune-good)" strokeWidth={6} fill="none" strokeLinecap="round" opacity={0.7} />
         {TICK_LINES.map((t) => (
           <line key={t.key} x1={t.x1} y1={t.y1} x2={t.x2} y2={t.y2}
-            stroke={t.key === 0 ? 'var(--ink)' : 'rgba(42,30,58,0.25)'}
+            stroke={t.key === 0 ? 'var(--ink)' : 'var(--track)'}
             strokeWidth={t.major ? 2 : 1} />
         ))}
         {/* needle */}
@@ -486,7 +532,7 @@ function Gauge({ cents, active }: { cents: number; active: boolean }) {
           stroke={color} strokeWidth={3} strokeLinecap="round"
         />
         <circle cx={CX} cy={CY} r={9} fill={color} />
-        <circle cx={CX} cy={CY} r={4} fill="#fff" />
+        <circle cx={CX} cy={CY} r={4} fill="var(--ink-on-accent)" />
         {/* labels */}
         <text {...labelPos(-160)} textAnchor="middle"
           fontFamily="var(--mono)" fontSize="11" fill="var(--ink-muted)">{'−50¢'}</text>
@@ -516,6 +562,49 @@ function centsLabel(cents: number | undefined) {
   return `${sign}${cents.toFixed(0)}¢ · ${verb}`
 }
 
+/**
+ * A signal meter, so a silent tuner says which half is silent: no bar at all
+ * means the browser handed us a mic that hears nothing (wrong input device is
+ * the usual cause), while a moving bar that never locks means the sound is
+ * getting in but is too noisy or too quiet to find a pitch in.
+ */
+function LevelMeter({ rms, locked, holding }: { rms: number; locked: boolean; holding?: boolean }) {
+  const hasSignal = rms >= SIGNAL_FLOOR
+  const label = locked ? 'locked' : holding ? 'holding' : hasSignal ? 'listening' : 'no input'
+  const cls = [styles.levelFill, locked ? styles.levelFillLocked : '', hasSignal ? '' : styles.levelFillDead]
+    .filter(Boolean)
+    .join(' ')
+  return (
+    <div className={styles.level}>
+      <div className={styles.levelTrack}>
+        <div className={cls} style={{ width: `${Math.round(levelFraction(rms) * 100)}%` }} />
+      </div>
+      <span className={styles.levelLabel}>{label}</span>
+    </div>
+  )
+}
+
+/** Mic level in dB mapped onto the bar. Linear RMS spends its whole range in the
+ *  bottom pixel or two, which is exactly where a quiet guitar lives. */
+function levelFraction(rms: number): number {
+  if (rms <= 0) return 0
+  const db = 20 * Math.log10(rms)
+  return Math.min(1, Math.max(0, (db + 60) / 60))
+}
+
+function listeningHint(mode: Mode, rms: number, holding: boolean): string {
+  if (mode !== 'live') return 'play any string'
+  if (holding) return 'last reading — play again'
+  return rms >= SIGNAL_FLOOR ? 'listening — play a string' : 'no mic input — check input device'
+}
+
+function micLabel(info: { deviceLabel: string; sampleRate: number } | null): string {
+  if (!info) return 'listening'
+  // Labels are only populated once permission sticks, and can run long.
+  const name = info.deviceLabel.replace(/\s*\(.*\)\s*$/, '').trim()
+  return name ? name.slice(0, 22).toLowerCase() : 'listening'
+}
+
 function statusClass(cents: number | undefined) {
   if (cents == null) return styles.cents
   const abs = Math.abs(cents)
@@ -528,9 +617,8 @@ function TuningForkIcon({ size = 14 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M9 3v9a3 3 0 0 0 6 0V3" />
-      <path d="M12 15v6" />
-      <circle cx="12" cy="22" r="0.6" fill="currentColor" stroke="none" />
+      <path d="M7.5 3v7.5a4.5 4.5 0 0 0 9 0V3" />
+      <path d="M12 15v6.5" />
     </svg>
   )
 }
@@ -552,6 +640,7 @@ interface LandscapeBodyProps {
   error: string | null
   sample: PitchSample
   reading: Reading | null
+  stale: boolean
   goodSet: Set<number>
   onEnable: () => void
   onUseReference: () => void
@@ -564,6 +653,7 @@ function LandscapeBody({
   error,
   sample,
   reading,
+  stale,
   goodSet,
   onEnable,
   onUseReference,
@@ -588,18 +678,23 @@ function LandscapeBody({
           />
         ) : (
           <>
-            <div className={styles.noteBig}>{liveReading ? liveReading.target.name : '—'}</div>
-            <div className={styles.readoutLandscape}>
+            <div className={`${styles.noteBig} ${stale ? styles.readoutHeld : ''}`}>
+              {liveReading ? liveReading.target.name : '—'}
+            </div>
+            <div className={`${styles.readoutLandscape} ${stale ? styles.readoutHeld : ''}`}>
               <span className={styles.centsBig}>
                 {centsValueOnly(liveReading?.smoothCents)}
               </span>
               <span className={styles.freq}>
                 {sample.freq && liveReading
                   ? `${sample.freq.toFixed(1)} hz · ${liveReading.target.freq.toFixed(1)}`
-                  : 'play a string'}
+                  : listeningHint(mode, sample.rms, stale)}
               </span>
             </div>
-            <LinearGauge cents={liveReading?.smoothCents ?? 0} active={!!liveReading} />
+            {mode === 'live' && (
+              <LevelMeter rms={sample.rms} locked={!!sample.freq} holding={stale} />
+            )}
+            <LinearGauge cents={liveReading?.smoothCents ?? 0} active={!!liveReading && !stale} />
             <div className={landscapeStatusClass(liveReading?.smoothCents)}>
               {landscapeStatusText(liveReading?.smoothCents)}
             </div>
@@ -609,7 +704,7 @@ function LandscapeBody({
 
       <div className={styles.stringsRow} role="list">
         {tuning.strings.map((str, i) => {
-          const isActive = mode === 'live' && reading?.index === i
+          const isActive = mode === 'live' && !stale && reading?.index === i
           const isGood = goodSet.has(i)
           const cls = [
             styles.stringBtn,
@@ -707,7 +802,7 @@ function LinearGauge({ cents, active }: { cents: number; active: boolean }) {
   const markerX = margin + ratio * (W - margin * 2)
   const inTune = Math.abs(cents) < IN_TUNE_CENTS
   const color = !active
-    ? 'rgba(42,30,58,0.35)'
+    ? 'var(--ink-muted)'
     : inTune
       ? 'var(--tune-good)'
       : Math.abs(cents) < 20
@@ -721,7 +816,7 @@ function LinearGauge({ cents, active }: { cents: number; active: boolean }) {
         y1={trackY}
         x2={W - margin}
         y2={trackY}
-        stroke="rgba(42,30,58,0.18)"
+        stroke="var(--track)"
         strokeWidth={3}
         strokeLinecap="round"
       />
@@ -740,7 +835,7 @@ function LinearGauge({ cents, active }: { cents: number; active: boolean }) {
         y1={trackY - 12}
         x2={W / 2}
         y2={trackY + 12}
-        stroke="rgba(42,30,58,0.35)"
+        stroke="var(--ink-muted)"
         strokeWidth={1.5}
       />
       {[-50, -25, 25, 50].map((c) => {
@@ -753,7 +848,7 @@ function LinearGauge({ cents, active }: { cents: number; active: boolean }) {
             y1={trackY - 6}
             x2={x}
             y2={trackY + 6}
-            stroke="rgba(42,30,58,0.25)"
+            stroke="var(--track)"
             strokeWidth={1}
           />
         )

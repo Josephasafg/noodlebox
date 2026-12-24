@@ -3,12 +3,35 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/app-icon-180.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#fef3ec" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="color-scheme" content="light" />
+    <meta name="apple-mobile-web-app-title" content="noodlebox" />
+    <meta name="format-detection" content="telephone=no" />
+    <!-- Resolve the theme before first paint, or the app flashes light on a
+         dark-mode load. Mirrors src/hooks/useTheme.ts; keep the two in step. -->
+    <script>
+      ;(function () {
+        var choice = 'system'
+        try {
+          var stored = localStorage.getItem('noodlebox:theme')
+          if (stored === 'light' || stored === 'dark') choice = stored
+        } catch (e) {
+          /* storage blocked — fall back to the system theme */
+        }
+        var dark =
+          choice === 'dark' ||
+          (choice === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        document
+          .querySelector('meta[name="theme-color"]')
+          .setAttribute('content', dark ? '#1b1526' : '#fef3ec')
+      })()
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { ScoreSheet } from '../ScoreSheet'
 import type { ParsedScore, ScoreNote } from '../../tabpdf/types'
 
@@ -170,5 +170,120 @@ describe('how a legato figure is set', () => {
 
     const gap = centre('Edit bar 1, beat 4, D string') - centre('Edit bar 1, beat 1, D string')
     expect(gap).toBeGreaterThan(23)
+  })
+})
+
+describe('following the playhead', () => {
+  /** Twelve bars, which draw as three rows of four at the default width. */
+  const LONG: ParsedScore = {
+    ...SCORE,
+    measures: Array.from({ length: 12 }, (_, index) => ({
+      index,
+      pageIndex: 0,
+      systemIndex: 0,
+      startBeat: index * 4,
+      beats: 4,
+    })),
+  }
+  const BEATS_PER_ROW = 16
+
+  function play({ follow }: { follow?: boolean } = {}) {
+    const scrolledTo = vi.fn()
+    const sheet = (beat: number | null) => (
+      <ScoreSheet
+        score={LONG}
+        beat={beat}
+        activeNotes={[]}
+        playingMeasure={null}
+        onPlayFrom={vi.fn()}
+        onEditNote={vi.fn()}
+        follow={follow}
+      />
+    )
+    const { container, rerender } = render(sheet(null))
+    const host = container.firstElementChild!
+    const rows = [...host.children]
+    const place = (el: Element, visible: boolean) => {
+      const top = visible ? 100 : -900
+      el.getBoundingClientRect = () => ({ top, bottom: top + 150 }) as DOMRect
+    }
+    rows.forEach((row, i) => {
+      row.scrollIntoView = () => scrolledTo(i)
+      place(row, true)
+    })
+    place(host, true)
+    return {
+      scrolledTo,
+      look: (at: 'tab' | 'elsewhere') => {
+        ;[host, ...rows].forEach((el) => place(el, at === 'tab'))
+        fireEvent.scroll(window)
+      },
+      playRow: (row: number) => rerender(sheet(row * BEATS_PER_ROW)),
+    }
+  }
+
+  it('brings each row into view as the playhead reaches it', () => {
+    const { scrolledTo, playRow } = play()
+    playRow(0)
+    playRow(1)
+    expect(scrolledTo.mock.calls).toEqual([[0], [1]])
+  })
+
+  it('stays put while playback is started from the neck, off the tab', () => {
+    const { scrolledTo, look, playRow } = play()
+    look('elsewhere')
+    playRow(0)
+    playRow(1)
+    expect(scrolledTo).not.toHaveBeenCalled()
+  })
+
+  it('lets go when the player scrolls away and picks up again when they return', () => {
+    const { scrolledTo, look, playRow } = play()
+    playRow(0)
+    look('elsewhere')
+    playRow(1)
+    expect(scrolledTo).toHaveBeenCalledTimes(1)
+    look('tab')
+    playRow(2)
+    expect(scrolledTo).toHaveBeenLastCalledWith(2)
+  })
+
+  it('finds its place again when the phone is turned, wherever that leaves the page', () => {
+    vi.useFakeTimers()
+    let resize: ((width: number) => void) | undefined
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(report: (entries: unknown[]) => void) {
+          resize = (width) => act(() => report([{ contentRect: { width } }]))
+        }
+        observe() {}
+        disconnect() {}
+      },
+    )
+    try {
+      const { scrolledTo, look, playRow } = play()
+      playRow(0)
+      scrolledTo.mockClear()
+      // The reflow throws the tab off screen without the player touching it.
+      Object.defineProperty(screen.getByText('Play from bar 1').closest('div')!, 'clientWidth', {
+        value: 337,
+      })
+      look('elsewhere')
+      resize?.(337)
+      expect(scrolledTo).not.toHaveBeenCalled()
+      vi.runAllTimers()
+      expect(scrolledTo).toHaveBeenCalledOnce()
+    } finally {
+      vi.unstubAllGlobals()
+      vi.useRealTimers()
+    }
+  })
+
+  it('holds still while a note is being corrected', () => {
+    const { scrolledTo, playRow } = play({ follow: false })
+    playRow(0)
+    playRow(1)
+    expect(scrolledTo).not.toHaveBeenCalled()
   })
 })

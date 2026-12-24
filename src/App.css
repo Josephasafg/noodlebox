@@ -11,7 +11,7 @@
   color: var(--ink);
   /* Vertical growth is allowed so an open tab can extend the page; the blob
      field clips its own overflow, so only the horizontal axis needs hiding. */
-  overflow-x: hidden;
+  overflow-x: clip;
   background: var(--bg-gradient);
 }
 
@@ -27,7 +27,7 @@
   position: absolute;
   border-radius: 50%;
   filter: blur(60px);
-  opacity: 0.7;
+  opacity: var(--blob-opacity);
   animation: drift 14s ease-in-out infinite alternate;
 }
 
@@ -107,10 +107,21 @@
   letter-spacing: -0.01em;
 }
 
-.app__navRight {
+.app__navRight,
+.app__navEnd {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.app__navRight {
+  margin-left: auto;
+  margin-right: 10px;
+}
+
+/* Only a phone draws the triggers as one bar; elsewhere they are loose pills. */
+.app__tabs {
+  display: contents;
 }
 
 .app__playPill {
@@ -134,7 +145,7 @@
 
 @media (hover: hover) {
   .app__playPill:hover {
-    background: rgba(255, 255, 255, 0.75);
+    background: var(--glass-hover);
     transform: translateY(-1px);
   }
 }
@@ -145,17 +156,17 @@
 
 .app__playPill.is-on {
   background: var(--accent-gradient);
-  color: #fff;
+  color: var(--ink-on-accent);
   border-color: transparent;
 }
 
 .app__playIcon {
-  font-family: var(--mono);
-  font-size: 10px;
-  line-height: 1;
-  display: inline-block;
-  width: 10px;
-  text-align: center;
+  display: inline-flex;
+}
+
+.app__playIcon svg {
+  width: 12px;
+  height: 12px;
 }
 
 .app__avatar {
@@ -163,7 +174,7 @@
   height: 34px;
   border-radius: 50%;
   background: var(--accent-gradient);
-  border: 2px solid rgba(255, 255, 255, 0.85);
+  border: 2px solid var(--glass-border);
 }
 
 /* header */
@@ -225,7 +236,7 @@
 
 .app__chip.is-root {
   background: var(--chip-root-gradient);
-  color: #fff;
+  color: var(--ink-on-accent);
   border-color: transparent;
 }
 
@@ -278,17 +289,17 @@
 
 @media (hover: hover) {
   .app__posChip:hover:not(.is-on) {
-    background: rgba(255, 255, 255, 0.7);
+    background: var(--glass-hover);
   }
 }
 
 .app__posChip:active:not(.is-on) {
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--glass-active);
 }
 
 .app__posChip.is-on {
   background: var(--accent-gradient);
-  color: #fff;
+  color: var(--ink-on-accent);
   border-color: transparent;
 }
 
@@ -311,187 +322,210 @@
   }
 }
 
-@media (max-width: 600px) {
-  .app__brand {
-    display: none;
+/* ===== phones, either way up ===== */
+@media (max-width: 600px), (max-height: 520px) and (orientation: landscape) {
+  /* Pinned to the screen, so the glass always has colour behind it however long
+     the tab. The gradients already fade to nothing, so the blur is dropped, and
+     they hold still: moving them would re-blur every pane of glass each frame. */
+  .app {
+    background: none;
   }
+  .app__field {
+    position: fixed;
+    background: var(--bg-gradient);
+  }
+  .app__blob {
+    filter: none;
+    animation: none;
+  }
+
+  .app__navRight {
+    margin: 0;
+    gap: 8px;
+  }
+  .app__tabs {
+    display: flex;
+    align-items: stretch;
+    padding: 4px;
+  }
+  .app__tabs,
+  .app__playPill,
+  .app__positions {
+    border-radius: var(--r-pill);
+    background: var(--lg-fill);
+    border: 0.5px solid var(--lg-edge);
+    -webkit-backdrop-filter: var(--lens-chrome);
+    backdrop-filter: var(--lens-chrome);
+    box-shadow: var(--lg-rim), var(--lg-cast);
+  }
+
+  .app__playPill {
+    flex: none;
+    justify-content: center;
+    padding: 0;
+    color: var(--ink);
+    transition: transform 380ms var(--ease-spring), background 200ms ease;
+  }
+  .app__playPill:active {
+    transform: scale(0.92);
+    transition-duration: 90ms;
+  }
+  .app__playPill.is-on {
+    background: var(--accent-gradient);
+  }
+  .app__playIcon svg {
+    width: 24px;
+    height: 24px;
+  }
+  .app__playLabel,
   .app__avatar {
     display: none;
   }
-  .app__playPill {
-    padding: 10px 14px;
-    font-size: 12px;
-  }
-  .app__playPill > span:last-child {
-    display: none;
-  }
-  .app__playIcon {
-    font-size: 12px;
-    width: 12px;
-  }
-  .app__chips {
-    gap: 4px;
-  }
+
   .app__chip {
-    padding: 5px 10px;
-    font-size: 10px;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
-  .app__hint {
-    font-size: 10px;
+
+  /* Positions belong with the neck, not under a tab dozens of screens long. */
+  .app__lick {
+    order: 1;
+  }
+
+  /* One segmented control rather than a wrapping row of pills. */
+  .app__positions {
+    flex-wrap: nowrap;
+    gap: 2px;
+    padding: 4px;
+  }
+  .app__posChip {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    color: var(--ink-chip);
+    background: transparent;
+    border-color: transparent;
+    transition: background 220ms ease, color 220ms ease, transform 380ms var(--ease-spring);
+  }
+  .app__posChip:active {
+    transform: scale(0.92);
+    transition-duration: 90ms;
+  }
+  .app__posChip.is-on {
+    box-shadow: 0 4px 12px -4px var(--shadow-accent);
+  }
+}
+
+/* Upright: a bar along the bottom, in reach of a thumb. */
+@media (max-width: 600px) {
+  .app {
+    padding: calc(env(safe-area-inset-top) + 12px) 16px calc(var(--dock-gap) + 88px);
+    gap: 18px;
+  }
+  .app__navRight {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: var(--dock-gap);
+  }
+  .app__tabs {
+    flex: 1;
+    height: 62px;
+  }
+  .app__playPill {
+    width: 62px;
+    height: 62px;
+  }
+  .app__positions {
+    width: 100%;
+  }
+  .app__posChip {
+    min-width: 0;
+    min-height: 44px;
   }
   .app__foot {
     gap: 10px;
   }
-}
-
-@media (max-width: 380px) {
-  .app__navRight {
-    gap: 6px;
+  .app__hint {
+    width: 100%;
+    text-align: center;
   }
 }
 
-/* Landscape phones: full-bleed fretboard with floating chrome that
-   clears the Dynamic Island via safe-area-insets.
-   Top-right: ScaleMenu trigger · Tuner · Play.
-   Bottom-center: Position chips in a single glass pill. */
+/* On its side: the neck takes the whole first screen, with the controls in one
+   strip above it so nothing ever covers a string. Panels follow on scroll. */
 @media (max-height: 520px) and (orientation: landscape) {
   .app {
     padding: 0;
     gap: 0;
-    overflow: hidden;
   }
   .app__header,
-  .app__hint {
-    display: none;
-  }
-  /* No room for a six-line staff at this height — the lick still shows as the
-     highlighted overlay on the full-bleed fretboard and still plays back. */
-  .app__lick {
-    display: none;
-  }
-
-  /* Floating top-right cluster of triggers. */
-  .app__nav {
-    position: fixed;
-    top: max(12px, env(safe-area-inset-top, 0));
-    right: max(12px, env(safe-area-inset-right, 0));
-    z-index: 60;
-    width: auto;
-    background: transparent;
-    pointer-events: none;
-  }
-  .app__nav > * {
-    pointer-events: auto;
-  }
+  .app__hint,
   .app__brandRow,
-  .app__avatar {
+  .app__navEnd {
     display: none;
   }
-  .app__navRight {
-    flex-direction: row;
-    gap: 8px;
-    width: auto;
-    align-items: center;
-  }
-  .app__playPill {
-    width: 40px;
-    padding: 0;
-    min-height: 40px;
-    height: 40px;
-    border-radius: 12px;
-    justify-content: center;
-    background: var(--accent-gradient);
-    color: #fff;
-    border-color: transparent;
-    box-shadow: 0 6px 14px -4px rgba(184, 83, 26, 0.45);
-  }
-  .app__playPill.is-on {
-    background: var(--ink);
-    box-shadow: 0 0 0 3px rgba(255, 138, 101, 0.35),
-      0 4px 10px -3px rgba(42, 30, 58, 0.5);
-  }
-  .app__playPill > span:last-child {
-    display: none;
-  }
-  .app__playIcon {
-    font-size: 12px;
-    width: 12px;
-  }
 
-  /* Fretboard fills the whole viewport. Reserve room at the bottom for
-     the floating position pill so the SVG never sits under it. */
-  .app__glass {
-    flex: 1;
-    margin: 0;
-    padding-top: max(10px, calc(env(safe-area-inset-top, 0) + 4px));
-    padding-bottom: calc(54px + env(safe-area-inset-bottom, 0));
-    padding-left: max(10px, env(safe-area-inset-left, 0));
-    padding-right: max(10px, env(safe-area-inset-right, 0));
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    border-radius: 0;
-    border: none;
-    background: transparent;
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    height: 100dvh;
-  }
-  .app__glassInner {
-    background: transparent;
-    border-radius: 0;
-    padding: 0;
-    flex: 1;
-    display: flex;
-    align-items: center;
-  }
-
-  /* Bottom-center position pill. */
+  .app__nav,
   .app__foot {
     position: fixed;
-    bottom: max(8px, env(safe-area-inset-bottom, 0));
-    left: 50%;
-    transform: translateX(-50%);
+    top: var(--strip-top);
     z-index: 60;
-    background: rgba(42, 30, 58, 0.45);
-    backdrop-filter: blur(14px) saturate(1.1);
-    -webkit-backdrop-filter: blur(14px) saturate(1.1);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: var(--r-pill);
-    padding: 4px;
-    width: auto;
-    box-shadow: 0 8px 24px -10px rgba(42, 30, 58, 0.45);
+  }
+  .app__nav {
+    right: var(--side-r);
+  }
+  .app__navRight {
+    position: static;
+  }
+  .app__foot {
+    left: var(--side-l);
+  }
+  .app__tabs {
+    height: 46px;
+    padding: 3px;
+  }
+  .app__playPill {
+    width: 46px;
+    height: 46px;
+  }
+  .app__playIcon svg {
+    width: 20px;
+    height: 20px;
   }
   .app__positions {
-    flex-direction: row;
-    gap: 2px;
-    align-items: center;
+    width: auto;
+    height: 46px;
+    padding: 3px;
   }
   .app__posChip {
-    width: 32px;
-    min-width: 32px;
-    height: 32px;
-    min-height: 32px;
+    flex: none;
+    width: 38px;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .app__glass {
+    height: 100svh;
+    padding: calc(var(--strip-top) + 38px) 0 max(4px, calc(env(safe-area-inset-bottom) - 8px));
+    border: none;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .app__glassInner {
+    height: 100%;
     padding: 0;
-    border-radius: 50%;
-    font-size: 11px;
-    letter-spacing: 0.04em;
-    background: transparent;
-    color: rgba(255, 255, 255, 0.78);
-    border-color: transparent;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    border-radius: 0;
+    background: none;
   }
-  .app__posChip:active:not(.is-on) {
-    background: rgba(255, 255, 255, 0.12);
-  }
-  .app__posChip.is-on {
-    background: var(--accent-gradient);
-    color: #fff;
-    border-color: transparent;
-    box-shadow: 0 3px 8px -2px rgba(255, 138, 101, 0.5);
+  .app__lick {
+    margin: 0 var(--side-r) max(12px, env(safe-area-inset-bottom)) var(--side-l);
   }
 }
-

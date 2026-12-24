@@ -387,6 +387,19 @@ const ScoreRow = memo(function ScoreRow({
   )
 })
 
+/** iOS drops any scroll begun while it is still animating a rotation. */
+const TURN_MS = 450
+
+function onScreen(el: Element): boolean {
+  const { top, bottom } = el.getBoundingClientRect()
+  return bottom > 0 && top < window.innerHeight
+}
+
+function bringToMiddle(el: Element): void {
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  el.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' })
+}
+
 interface Props {
   score: ParsedScore
   /** Playhead in beats from the start of the score, or null when stopped. */
@@ -399,6 +412,8 @@ interface Props {
   onEditNote: (noteIndex: number, anchor: DOMRect) => void
   /** Bar to bring into view; re-scrolls whenever the value changes. */
   scrollToMeasure?: number | null
+  /** Whether the page may scroll along with the playhead. */
+  follow?: boolean
 }
 
 export function ScoreSheet({
@@ -409,6 +424,7 @@ export function ScoreSheet({
   onPlayFrom,
   onEditNote,
   scrollToMeasure = null,
+  follow = true,
 }: Props) {
   const hostRef = useRef<HTMLDivElement | null>(null)
   const [available, setAvailable] = useState<number | null>(null)
@@ -463,8 +479,47 @@ export function ScoreSheet({
     if (!host) return
     const rowIndex = rows.findIndex((r) => r.includes(scrollToMeasure))
     const target = rowIndex === -1 ? null : host.children[rowIndex]
-    target?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    if (target) bringToMiddle(target)
   }, [scrollToMeasure, rows])
+
+  /**
+   * Keep the playing row in the middle of the screen, but only for someone
+   * watching it: having scrolled off to read ahead, or to look at the neck, they
+   * are left there until the playing row is back in view.
+   *
+   * Whether they are watching is noted as they scroll rather than worked out on
+   * arrival, because turning the phone reflows the page under them: by the time
+   * the rows are cut afresh, what is on screen says nothing about what was.
+   */
+  const view = useRef<{ rows: number[][]; watching: boolean } | null>(null)
+  useEffect(() => {
+    const host = hostRef.current
+    const row = host?.children[liveRow]
+    if (!host || !row) {
+      view.current = null
+      return
+    }
+    const turned = view.current !== null && view.current.rows !== rows
+    const current = (view.current ??= { rows, watching: onScreen(host) })
+    const width = host.clientWidth
+
+    const note = () => {
+      if (host.clientWidth === width) current.watching = onScreen(row)
+    }
+    const arrive = () => {
+      current.rows = rows
+      current.watching ||= onScreen(row)
+      if (current.watching && follow) bringToMiddle(row)
+      window.addEventListener('scroll', note, { passive: true })
+    }
+
+    const settling = turned ? window.setTimeout(arrive, TURN_MS) : undefined
+    if (!turned) arrive()
+    return () => {
+      window.clearTimeout(settling)
+      window.removeEventListener('scroll', note)
+    }
+  }, [liveRow, rows, follow])
 
   return (
     <div className={styles.host} ref={hostRef}>

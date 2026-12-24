@@ -12,6 +12,9 @@ export const FB_PAD_R = 28
 export const FB_PAD_T = 48
 export const FB_PAD_B = 44
 
+/** Left edge of the notes drawn on open strings. */
+const OPEN_NOTE_LEFT = FB_PAD_L - 40
+
 const STRINGS = 6
 const STRING_SPACING = (FB_VIEW_H - FB_PAD_T - FB_PAD_B) / (STRINGS - 1)
 const SCALE_LENGTH_MULT = 2.2
@@ -41,6 +44,16 @@ const FRET_NUMBERS = [0, 3, 5, 7, 9, 12, 15, 17, 19, 21]
 
 function noteKey(note: { stringIdx: number; fret: number }): string {
   return `${note.stringIdx}-${note.fret}`
+}
+
+/** Scroll the neck so `viewX`, in drawing units, sits mid-screen. */
+function centerOn(scroller: HTMLElement, viewX: number, behavior: ScrollBehavior): void {
+  const svg = scroller.firstElementChild
+  if (!svg || scroller.scrollWidth <= scroller.clientWidth + 8) return
+  const drawn = svg.getBoundingClientRect()
+  const svgLeft = drawn.left - scroller.getBoundingClientRect().left + scroller.scrollLeft
+  const target = svgLeft + viewX * (drawn.width / FB_VIEW_W)
+  scroller.scrollTo({ left: Math.max(0, target - scroller.clientWidth / 2), behavior })
 }
 
 interface FretboardProps {
@@ -91,15 +104,25 @@ export function Fretboard({
   const rangeW = fretX(Math.min(FRET_COUNT, highlightRangeEnd)) - rangeX
 
   const scrollerRef = useRef<HTMLDivElement | null>(null)
+  // Open strings are drawn left of the nut, outside the highlighted range.
+  const shownFrom = highlightRangeStart === 0 ? OPEN_NOTE_LEFT : rangeX
+  const rangeCenter = (shownFrom + rangeX + rangeW) / 2
   useEffect(() => {
     const el = scrollerRef.current
     if (!el) return
-    if (el.scrollWidth <= el.clientWidth + 8) return
-    const ratio = el.scrollWidth / FB_VIEW_W
-    const targetCenter = (rangeX + rangeW / 2) * ratio
-    const desiredScrollLeft = Math.max(0, targetCenter - el.clientWidth / 2)
-    el.scrollTo({ left: desiredScrollLeft, behavior: 'smooth' })
-  }, [rangeX, rangeW])
+    centerOn(el, rangeCenter, 'smooth')
+    if (typeof ResizeObserver === 'undefined') return
+    // Rotating the phone redraws the neck at another scale, which would leave
+    // the same scroll offset pointing at different frets.
+    let width = el.clientWidth
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return
+      width = el.clientWidth
+      centerOn(el, rangeCenter, 'instant')
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [rangeCenter])
 
   return (
     <div className={styles.scroller} ref={scrollerRef}>
@@ -112,12 +135,12 @@ export function Fretboard({
     >
       <defs>
         <linearGradient id="fb-range" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity="0.25" />
+          <stop offset="0%" stopColor="var(--fb-range)" stopOpacity="0.9" />
+          <stop offset="100%" stopColor="var(--fb-range)" stopOpacity="0.25" />
         </linearGradient>
         <radialGradient id="fb-play" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0%" stopColor="#ff8a65" stopOpacity="0.55" />
-          <stop offset="100%" stopColor="#ff8a65" stopOpacity="0" />
+          <stop offset="0%" stopColor="var(--accent-peach)" stopOpacity="0.55" />
+          <stop offset="100%" stopColor="var(--accent-peach)" stopOpacity="0" />
         </radialGradient>
       </defs>
 
@@ -207,7 +230,7 @@ export function Fretboard({
               cx={cx}
               cy={cy}
               r={n.isRoot ? 14 : 13}
-              fill={n.isRoot ? 'var(--accent-peach)' : '#ffffff'}
+              fill={n.isRoot ? 'var(--accent-peach)' : 'var(--fb-note-fill)'}
               stroke={n.isRoot ? 'var(--accent-peach)' : 'var(--ink)'}
               strokeWidth={n.isRoot ? 0 : 1.2}
             />

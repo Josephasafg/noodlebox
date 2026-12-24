@@ -20,7 +20,7 @@
 }
 @media (hover: hover) {
   .trigger:hover {
-    background: rgba(255, 255, 255, 0.75);
+    background: var(--glass-hover);
     transform: translateY(-1px);
   }
 }
@@ -47,19 +47,24 @@
 }
 .triggerKbd {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: max(10px, var(--type-floor));
   padding: 2px 6px;
   border-radius: 4px;
-  background: rgba(42, 30, 58, 0.08);
+  background: var(--wash-2);
   color: var(--ink-muted);
   margin-left: 4px;
+}
+
+/* Names the dock's tab on a phone; the pill already says as much elsewhere. */
+.triggerTab {
+  display: none;
 }
 
 /* ===== overlay ===== */
 .scrim {
   position: fixed;
   inset: 0;
-  background: rgba(90, 60, 120, 0.2);
+  background: var(--scrim);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   z-index: 50;
@@ -83,7 +88,7 @@
   max-height: calc(100vh - 48px);
   overflow-y: auto;
   z-index: 51;
-  background: linear-gradient(180deg, var(--glass-fill-top), var(--glass-fill-bottom));
+  background: var(--glass-drawer);
   border: 1px solid var(--glass-border);
   border-radius: 32px;
   padding: 24px 28px 22px;
@@ -107,7 +112,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.5);
+  background: var(--surface-1);
   border: 1px solid var(--glass-border-soft);
   color: var(--ink-pill);
   font-family: var(--mono);
@@ -117,7 +122,7 @@
 }
 @media (hover: hover) {
   .close:hover {
-    background: #fff;
+    background: var(--glass-active);
     color: var(--ink);
   }
 }
@@ -130,7 +135,7 @@
   gap: 10px;
 }
 .label {
-  font-size: 10px;
+  font-size: max(10px, var(--type-floor));
   text-transform: uppercase;
   letter-spacing: 0.22em;
   color: var(--ink-muted);
@@ -143,11 +148,11 @@
   border-radius: 50%;
   background: radial-gradient(
     circle at 50% 50%,
-    rgba(255, 255, 255, 0.75),
-    rgba(255, 255, 255, 0.25)
+    var(--glass-hover),
+    var(--surface-1)
   );
   border: 1px solid var(--glass-border-soft);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  box-shadow: var(--glass-sheen);
 }
 .key {
   position: absolute;
@@ -161,7 +166,7 @@
   font-size: 12px;
   font-weight: 600;
   color: var(--ink-pill);
-  background: rgba(255, 255, 255, 0.65);
+  background: var(--surface-2);
   border: 1px solid var(--glass-border-soft);
   cursor: pointer;
   transform: translate(-50%, -50%);
@@ -171,20 +176,20 @@
 }
 @media (hover: hover) {
   .key:hover:not(.keyOn) {
-    background: #fff;
+    background: var(--glass-active);
     color: var(--ink);
   }
 }
 .keyOn {
   background: var(--accent-gradient);
-  color: #fff;
+  color: var(--ink-on-accent);
   border-color: transparent;
   box-shadow: 0 0 0 6px rgba(255, 138, 101, 0.15);
   transform: translate(-50%, -50%) scale(1.08);
 }
 /* scale pitch — note highlight (dim glow when hovering a scale) */
 .keyPitch {
-  background: rgba(255, 255, 255, 0.9);
+  background: var(--surface-4);
   color: var(--ink);
   box-shadow: 0 0 0 3px rgba(194, 135, 240, 0.25);
 }
@@ -206,7 +211,7 @@
 
 .hint {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: max(10px, var(--type-floor));
   letter-spacing: 0.12em;
   color: var(--ink-muted);
   text-align: center;
@@ -221,7 +226,7 @@
 }
 .rightHead {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: max(10px, var(--type-floor));
   text-transform: uppercase;
   letter-spacing: 0.22em;
   color: var(--ink-muted);
@@ -235,7 +240,7 @@
 }
 .groupLabel {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: max(10px, var(--type-floor));
   text-transform: uppercase;
   letter-spacing: 0.22em;
   color: var(--ink-muted);
@@ -253,7 +258,7 @@
   min-height: 36px;
   box-sizing: border-box;
   border-radius: var(--r-pill);
-  background: rgba(255, 255, 255, 0.55);
+  background: var(--surface-1);
   border: 1px solid var(--glass-border-soft);
   font-family: var(--mono);
   font-size: 12px;
@@ -264,19 +269,19 @@
   -webkit-tap-highlight-color: transparent;
 }
 .scale:active:not(.scaleOn) {
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--glass-active);
 }
 .key {
   -webkit-tap-highlight-color: transparent;
 }
 @media (hover: hover) {
   .scale:hover:not(.scaleOn) {
-    background: #fff;
+    background: var(--glass-active);
   }
 }
 .scaleOn {
   background: var(--ink);
-  color: #fff;
+  color: var(--ink-inverse);
   border-color: transparent;
 }
 .scale:focus-visible {
@@ -294,18 +299,18 @@
   justify-content: space-between;
   align-items: center;
   padding-top: 8px;
-  border-top: 1px solid rgba(42, 30, 58, 0.06);
+  border-top: 1px solid var(--rule-soft);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: max(10px, var(--type-floor));
   color: var(--ink-muted);
   letter-spacing: 0.04em;
 }
 .foot kbd {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: max(10px, var(--type-floor));
   padding: 2px 6px;
   border-radius: 4px;
-  background: rgba(42, 30, 58, 0.08);
+  background: var(--wash-2);
   color: var(--ink-pill);
   margin: 0 2px;
 }
@@ -339,107 +344,67 @@
 }
 
 @media (max-width: 600px) {
-  .triggerScale,
-  .triggerKbd {
-    display: none;
+  .wheel {
+    width: 244px;
+    height: 244px;
   }
-  .trigger {
-    padding: 10px 14px;
-    gap: 8px;
-  }
-  .triggerKey {
+  .key {
+    width: 44px;
+    height: 44px;
     font-size: 14px;
+  }
+  .hint,
+  .foot {
+    display: none;
   }
 }
 
-@media (max-width: 380px) {
-  .drawer {
-    padding: 14px;
-    width: calc(100% - 20px);
+@media (max-width: 600px), (max-height: 520px) and (orientation: landscape) {
+  /* Labels beside their scales, not above, which nearly saves the scroll. */
+  .right {
+    gap: 8px;
   }
-  .wheel {
-    width: 168px;
-    height: 168px;
+  .group {
+    display: grid;
+    grid-template-columns: 84px 1fr;
+    align-items: baseline;
   }
-  .key {
-    width: 30px;
-    height: 30px;
-    font-size: 10.5px;
+  .group + .group {
+    margin-top: 0;
   }
-  .center {
-    font-size: 32px;
+  .groupLabel {
+    margin: 0;
+    letter-spacing: 0.06em;
+  }
+}
+
+@media (pointer: coarse) {
+  .close {
+    width: 40px;
+    height: 40px;
+    font-size: 14px;
+  }
+  .scale {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    font-size: 13px;
   }
 }
 
 /* ============================================================
-   Landscape mobile (max-height: 520px) — V2 side sheet layout
+   Landscape mobile (max-height: 520px) — side sheet layout
    These rules ONLY apply on short viewports (landscape phones).
    Desktop/portrait layout above is untouched.
    ============================================================ */
 
 @media (max-height: 520px) and (orientation: landscape) {
 
-  /* The trigger lives in the side rail. Match the rail's icon-square
-     vocabulary — a 40×40 pill with the current key letter, accent fill. */
-  .trigger {
-    background: var(--accent-gradient);
-    color: #fff;
-    border-color: transparent;
-    box-shadow: 0 6px 14px -4px rgba(184, 83, 26, 0.45);
-    padding: 0;
-    width: 40px;
-    height: 40px;
-    min-height: 40px;
-    border-radius: 12px;
-    gap: 0;
-    justify-content: center;
-  }
-  .triggerDot,
-  .triggerScale,
-  .triggerKbd {
-    display: none;
-  }
-  .triggerKey {
-    color: #fff;
-    background: none;
-    -webkit-background-clip: initial;
-    background-clip: initial;
-    -webkit-text-fill-color: #fff;
-    font-size: 14px;
-    font-weight: 700;
-  }
-
-  /* Scrim — covers the dim fretboard area on the right.
-     Tappable to dismiss. Lighter than desktop scrim because the
-     sheet itself is the focus, fretboard should still be visible. */
-  .scrim {
-    background: rgba(255, 255, 255, 0.25);
-    /* scrim only covers the area to the right of the side sheet */
-    inset: 0 0 0 calc(340px + env(safe-area-inset-left, 0));
-  }
-
-  /* The drawer becomes a side sheet sliding from the screen's left edge.
-     Cleared past the Dynamic Island via safe-area-inset-left. */
+  /* styles/mobile.css docks the sheet to the side; this lays out its inside. */
   .drawer {
-    left: env(safe-area-inset-left, 0);
-    top: 0;
-    transform: none;
-    width: 340px;
-    max-width: 340px;
-    height: 100dvh;
-    max-height: 100dvh;
-    border-radius: 0;
-    border-left: none;
-    border-right: 1px solid rgba(255, 255, 255, 0.8);
-    box-shadow: 6px 0 24px -8px rgba(90, 60, 120, 0.18);
-    background: rgba(255, 255, 255, 0.78);
-    backdrop-filter: blur(20px) saturate(1.3);
-    -webkit-backdrop-filter: blur(20px) saturate(1.3);
     grid-template-columns: 1fr;
-    grid-template-rows: auto auto 1fr auto;
-    padding: 14px 16px;
+    grid-template-rows: auto auto 1fr;
     gap: 12px;
-    animation: scaleSheetSlideIn 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
   /* Hide the chromatic-wheel layout — replaced by a 6×2 key grid. */
@@ -450,7 +415,7 @@
     /* 'Key' / 'Scale' subhead — minimal, mono, uppercase */
     display: block;
     font-family: var(--mono);
-    font-size: 9px;
+    font-size: max(9px, var(--type-floor));
     color: var(--ink-muted);
     text-transform: uppercase;
     letter-spacing: 0.6px;
@@ -467,7 +432,8 @@
     box-shadow: none;
     display: grid;
     grid-template-columns: repeat(6, 1fr);
-    gap: 5px;
+    gap: 6px;
+    margin-top: 14px;
     position: static;
     padding: 0;
   }
@@ -476,28 +442,27 @@
     position: static;
     transform: none;
     width: 100%;
-    aspect-ratio: 1;
-    height: auto;
+    height: 40px;
     margin: 0;
-    border-radius: 9px;
+    border-radius: 12px;
     font-family: var(--mono);
-    font-size: 11.5px;
+    font-size: 14px;
     font-weight: 700;
-    background: rgba(255, 255, 255, 0.7);
-    border: 1px solid rgba(255, 255, 255, 0.8);
+    background: var(--surface-3);
+    border: 1px solid var(--glass-border);
     color: var(--ink);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+    box-shadow: var(--glass-sheen);
   }
   /* Sharps slightly recessed */
   .key[aria-label*="#"],
   .key[aria-label*="♯"] {
-    background: rgba(255, 255, 255, 0.4);
+    background: var(--surface-1);
   }
   .keyOn {
     background: var(--accent-gradient);
-    color: #fff;
+    color: var(--ink-on-accent);
     border: none;
-    box-shadow: 0 3px 8px -2px rgba(184, 83, 26, 0.4);
+    box-shadow: 0 3px 8px -2px var(--shadow-accent);
   }
   .keyPitch {
     /* highlighted hover-preview members of a scale */
@@ -513,15 +478,9 @@
   }
 
   /* RIGHT column becomes the scale list, full-width below the keys */
-  .right {
-    gap: 8px;
-    overflow-y: auto;
-    padding-right: 2px;
-    min-height: 0;
-  }
   .rightHead {
     font-family: var(--mono);
-    font-size: 9px;
+    font-size: max(9px, var(--type-floor));
     color: var(--ink-muted);
     text-transform: uppercase;
     letter-spacing: 0.6px;
@@ -529,14 +488,10 @@
   .rightHeadCurrent {
     display: none;
   }
-  .group + .group {
-    margin-top: 6px;
-  }
   .groupLabel {
     font-family: var(--mono);
-    font-size: 8.5px;
+    font-size: max(8.5px, var(--type-floor));
     color: var(--ink-muted);
-    margin-bottom: 4px;
     opacity: 0.85;
   }
   .row {
@@ -544,21 +499,21 @@
     flex-wrap: wrap;
   }
   .scale {
-    padding: 6px 11px;
-    min-height: 28px;
-    font-size: 11.5px;
+    padding: 0 13px;
+    min-height: 38px;
+    font-size: 13px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.6);
-    border: 1px solid rgba(255, 255, 255, 0.8);
+    background: var(--surface-2);
+    border: 1px solid var(--glass-border);
     color: var(--ink);
     font-weight: 500;
   }
   .scaleOn {
     background: var(--accent-gradient);
-    color: #fff;
+    color: var(--ink-on-accent);
     border: none;
     font-weight: 600;
-    box-shadow: 0 2px 6px -2px rgba(184, 83, 26, 0.4);
+    box-shadow: 0 2px 6px -2px var(--shadow-accent);
   }
 
   /* Footer with kbd hints — hide on touch landscape, no keyboard */
@@ -567,18 +522,7 @@
   }
 
   .close {
-    top: 12px;
-    right: 14px;
-    width: 28px;
-    height: 28px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.8);
-    background: rgba(255, 255, 255, 0.6);
+    top: 6px;
+    right: 10px;
   }
 }
-
-@keyframes scaleSheetSlideIn {
-  from { transform: translateX(-12px); opacity: 0; }
-  to   { transform: translateX(0);     opacity: 1; }
-}
-

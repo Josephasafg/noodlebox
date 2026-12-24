@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CHROMATIC_KEYS, noteName, type PitchClass } from '../theory/notes'
 import { SCALE_LIST, scalePitchClasses, type ScaleDef } from '../theory/scales'
-import { Portal } from './Portal'
+import { Sheet } from './Sheet'
 import styles from './ScaleMenu.module.css'
 
 const SCALE_GROUPS: ScaleDef['group'][] = [
@@ -33,6 +33,7 @@ export function ScaleMenu({ keyPc, scale, onKeyChange, onScaleChange }: Props) {
   const [hoverScaleId, setHoverScaleId] = useState<string | null>(null)
   const triggerRef = useRef<HTMLButtonElement | null>(null)
   const firstKeyRef = useRef<HTMLButtonElement | null>(null)
+  const wasOpen = useRef(false)
 
   const toggle = useCallback(() => setOpen((v) => !v), [])
   const close = useCallback(() => setOpen(false), [])
@@ -40,10 +41,12 @@ export function ScaleMenu({ keyPc, scale, onKeyChange, onScaleChange }: Props) {
   // focus management
   useEffect(() => {
     if (open) {
+      wasOpen.current = true
       const t = window.setTimeout(() => firstKeyRef.current?.focus(), 80)
       return () => window.clearTimeout(t)
     }
-    triggerRef.current?.focus()
+    // Hand focus back after closing, but never grab it as the page loads.
+    if (wasOpen.current) triggerRef.current?.focus()
   }, [open])
 
   // esc / arrow / enter inside drawer
@@ -115,125 +118,132 @@ export function ScaleMenu({ keyPc, scale, onKeyChange, onScaleChange }: Props) {
         ref={triggerRef}
         type="button"
         className={styles.trigger}
+        data-dock="item"
         onClick={toggle}
         aria-haspopup="dialog"
         aria-expanded={open}
       >
-        <span className={styles.triggerDot} aria-hidden="true" />
-        <span className={styles.triggerKey}>{noteName(keyPc)}</span>
-        <span className={styles.triggerScale}>{scale.displayName.toLowerCase()}</span>
-        <span className={styles.triggerKbd}>⌘K</span>
+        <span className={styles.triggerDot} data-dock="extra" aria-hidden="true" />
+        <span className={styles.triggerKey} data-dock="icon">
+          {noteName(keyPc)}
+        </span>
+        <span className={styles.triggerScale} data-dock="extra">
+          {scale.displayName.toLowerCase()}
+        </span>
+        <span className={styles.triggerKbd} data-dock="extra">
+          ⌘K
+        </span>
+        <span className={styles.triggerTab} data-dock="label" aria-hidden="true">
+          key
+        </span>
       </button>
 
       {open && (
-        <Portal>
-          <div className={styles.scrim} onClick={close} aria-hidden="true" />
-          <div
-            className={styles.drawer}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Choose key and scale"
+        <Sheet
+          label="Choose key and scale"
+          className={styles.drawer}
+          scrimClassName={styles.scrim}
+          onClose={close}
+        >
+          <button
+            type="button"
+            className={styles.close}
+            onClick={close}
+            aria-label="Close"
           >
-            <button
-              type="button"
-              className={styles.close}
-              onClick={close}
-              aria-label="Close"
-            >
-              ✕
-            </button>
+            ✕
+          </button>
 
-            {/* LEFT — chromatic wheel */}
-            <div className={styles.left}>
-              <span className={styles.label}>Key</span>
-              <div className={styles.wheel} role="radiogroup" aria-label="Key">
-                {CHROMATIC_KEYS.map((pc: PitchClass, i) => {
-                  const ang = (i / 12) * Math.PI * 2 - Math.PI / 2
-                  const xPct = 50 + WHEEL_RADIUS_PCT * Math.cos(ang)
-                  const yPct = 50 + WHEEL_RADIUS_PCT * Math.sin(ang)
-                  const isOn = pc === keyPc
-                  const isPitch =
-                    !isOn && hoverPitches?.includes(pc) === true
-                  return (
-                    <button
-                      ref={i === 0 ? firstKeyRef : undefined}
-                      key={pc}
-                      type="button"
-                      role="radio"
-                      aria-checked={isOn}
-                      aria-label={`Key of ${noteName(pc)}`}
-                      className={`${styles.key} ${isOn ? styles.keyOn : ''} ${
-                        isPitch ? styles.keyPitch : ''
-                      }`}
-                      style={{ left: `${xPct}%`, top: `${yPct}%` }}
-                      onClick={() => onKeyChange(pc)}
-                    >
-                      {noteName(pc)}
-                    </button>
-                  )
-                })}
-                <div className={styles.center} aria-hidden="true">
-                  {noteName(keyPc)}
-                </div>
-              </div>
-              <div className={styles.hint}>
-                {noteName(keyPc)} · {scale.displayName}
-              </div>
-            </div>
-
-            {/* RIGHT — scale list */}
-            <div className={styles.right}>
-              <div className={styles.rightHead}>
-                Scale{' '}
-                <span className={styles.rightHeadCurrent}>
-                  · {scale.displayName}
-                </span>
-              </div>
-              {SCALE_GROUPS.map((group) => {
-                const items = SCALE_LIST.filter((s) => s.group === group)
-                if (items.length === 0) return null
+          {/* LEFT — chromatic wheel */}
+          <div className={styles.left}>
+            <span className={styles.label}>Key</span>
+            <div className={styles.wheel} role="radiogroup" aria-label="Key">
+              {CHROMATIC_KEYS.map((pc: PitchClass, i) => {
+                const ang = (i / 12) * Math.PI * 2 - Math.PI / 2
+                const xPct = 50 + WHEEL_RADIUS_PCT * Math.cos(ang)
+                const yPct = 50 + WHEEL_RADIUS_PCT * Math.sin(ang)
+                const isOn = pc === keyPc
+                const isPitch =
+                  !isOn && hoverPitches?.includes(pc) === true
                 return (
-                  <div key={group} className={styles.group}>
-                    <span className={styles.groupLabel}>
-                      {SCALE_GROUP_LABELS[group]}
-                    </span>
-                    <div className={styles.row}>
-                      {items.map((s) => (
-                        <button
-                          key={s.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={s.id === scale.id}
-                          className={`${styles.scale} ${
-                            s.id === scale.id ? styles.scaleOn : ''
-                          }`}
-                          onClick={() => handlePickScale(s.id)}
-                          onMouseEnter={() => setHoverScaleId(s.id)}
-                          onMouseLeave={() => setHoverScaleId(null)}
-                          onFocus={() => setHoverScaleId(s.id)}
-                          onBlur={() => setHoverScaleId(null)}
-                        >
-                          {s.shortName}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  <button
+                    ref={i === 0 ? firstKeyRef : undefined}
+                    key={pc}
+                    type="button"
+                    role="radio"
+                    aria-checked={isOn}
+                    aria-label={`Key of ${noteName(pc)}`}
+                    className={`${styles.key} ${isOn ? styles.keyOn : ''} ${
+                      isPitch ? styles.keyPitch : ''
+                    }`}
+                    style={{ left: `${xPct}%`, top: `${yPct}%` }}
+                    onClick={() => onKeyChange(pc)}
+                  >
+                    {noteName(pc)}
+                  </button>
                 )
               })}
+              <div className={styles.center} aria-hidden="true">
+                {noteName(keyPc)}
+              </div>
             </div>
-
-            <div className={styles.foot}>
-              <div>
-                <kbd>←</kbd>
-                <kbd>→</kbd> key &nbsp;·&nbsp; <kbd>↑</kbd>
-                <kbd>↓</kbd> scale &nbsp;·&nbsp; <kbd>↵</kbd> close
-              </div>
-              <div>
-                <kbd>esc</kbd> to dismiss
-              </div>
+            <div className={styles.hint}>
+              {noteName(keyPc)} · {scale.displayName}
             </div>
           </div>
-        </Portal>
+
+          {/* RIGHT — scale list */}
+          <div className={styles.right}>
+            <div className={styles.rightHead}>
+              Scale{' '}
+              <span className={styles.rightHeadCurrent}>
+                · {scale.displayName}
+              </span>
+            </div>
+            {SCALE_GROUPS.map((group) => {
+              const items = SCALE_LIST.filter((s) => s.group === group)
+              if (items.length === 0) return null
+              return (
+                <div key={group} className={styles.group}>
+                  <span className={styles.groupLabel}>
+                    {SCALE_GROUP_LABELS[group]}
+                  </span>
+                  <div className={styles.row}>
+                    {items.map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        role="radio"
+                        aria-checked={s.id === scale.id}
+                        className={`${styles.scale} ${
+                          s.id === scale.id ? styles.scaleOn : ''
+                        }`}
+                        onClick={() => handlePickScale(s.id)}
+                        onMouseEnter={() => setHoverScaleId(s.id)}
+                        onMouseLeave={() => setHoverScaleId(null)}
+                        onFocus={() => setHoverScaleId(s.id)}
+                        onBlur={() => setHoverScaleId(null)}
+                      >
+                        {s.shortName}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          <div className={styles.foot}>
+            <div>
+              <kbd>←</kbd>
+              <kbd>→</kbd> key &nbsp;·&nbsp; <kbd>↑</kbd>
+              <kbd>↓</kbd> scale &nbsp;·&nbsp; <kbd>↵</kbd> close
+            </div>
+            <div>
+              <kbd>esc</kbd> to dismiss
+            </div>
+          </div>
+        </Sheet>
       )}
     </>
   )

@@ -68,7 +68,7 @@
 }
 
 .fretOn {
-  fill: #fff;
+  fill: var(--ink-on-accent);
   font-weight: 600;
 }
 

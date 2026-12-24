@@ -1,0 +1,37 @@
+/* src/components/ThemeToggle.module.css
+   Sibling of the Tuner and ScaleMenu triggers: same glass pill, icon only. */
+
+.trigger {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  border-radius: var(--r-pill);
+  background: var(--glass-pill);
+  border: 1px solid var(--glass-border-soft);
+  backdrop-filter: blur(12px) saturate(1.1);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+  color: var(--ink-pill);
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease, color 150ms ease;
+  -webkit-tap-highlight-color: transparent;
+  box-sizing: border-box;
+}
+
+@media (hover: hover) {
+  .trigger:hover {
+    background: var(--glass-hover);
+    transform: translateY(-1px);
+  }
+}
+
+.trigger:active {
+  transform: translateY(0);
+}
+
+.icon {
+  display: block;
+}

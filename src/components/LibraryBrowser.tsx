@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { LibraryIcon, LoadingIcon } from './icons'
 import { Portal } from './Portal'
+import { Sheet } from './Sheet'
 import type { LibraryEntry } from '../tabpdf/library'
 import type { LibraryStatus } from '../hooks/useScoreLibrary'
 import styles from './LibraryBrowser.module.css'
@@ -192,21 +194,24 @@ export function LibraryBrowser({
         ref={triggerRef}
         type="button"
         className={styles.trigger}
+        data-dock="item"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label="Tab library"
       >
-        <span className={styles.triggerIcon} aria-hidden="true">
-          {reading ? '◌' : '❑'}
+        <span className={styles.triggerIcon} data-dock="icon">
+          {reading ? <LoadingIcon /> : <LibraryIcon />}
         </span>
-        <span className={styles.triggerLabel}>
+        <span className={styles.triggerLabel} data-dock="label">
           {reading && progress && progress.total > 0
             ? `${progress.page}/${progress.total}`
             : 'library'}
         </span>
         {entries.length > 0 && !reading && (
-          <span className={styles.triggerCount}>{entries.length}</span>
+          <span className={styles.triggerCount} data-dock="badge">
+            {entries.length}
+          </span>
         )}
       </button>
 
@@ -223,206 +228,208 @@ export function LibraryBrowser({
       />
 
       {open && (
-        <Portal>
-          <div className={styles.scrim} onClick={close} aria-hidden="true" />
-          <div className={styles.drawer} role="dialog" aria-modal="true" aria-label="Tab library">
-            <header className={styles.head}>
-              <div className={styles.headText}>
-                <span className={styles.headTitle}>Library</span>
-                <span className={styles.headSub}>
-                  {entries.length === 0
-                    ? 'No tabs yet'
-                    : `${entries.length} ${entries.length === 1 ? 'tab' : 'tabs'} · kept on this device`}
-                </span>
-              </div>
-              <button
-                type="button"
-                className={styles.addButton}
-                onClick={() => inputRef.current?.click()}
-                disabled={reading}
-              >
-                {reading ? 'Reading…' : '＋ Add a PDF'}
-              </button>
-            </header>
-
-            <form
-              className={styles.urlForm}
-              onSubmit={(e) => {
-                e.preventDefault()
-                const link = url.trim()
-                if (link.length === 0 || reading) return
-                onImportUrl(link)
-                setUrl('')
-              }}
+        <Sheet
+          label="Tab library"
+          className={styles.drawer}
+          scrimClassName={styles.scrim}
+          onClose={close}
+        >
+          <header className={styles.head}>
+            <div className={styles.headText}>
+              <span className={styles.headTitle}>Library</span>
+              <span className={styles.headSub}>
+                {entries.length === 0
+                  ? 'No tabs yet'
+                  : `${entries.length} ${entries.length === 1 ? 'tab' : 'tabs'} · kept on this device`}
+              </span>
+            </div>
+            <button
+              type="button"
+              className={styles.addButton}
+              onClick={() => inputRef.current?.click()}
+              disabled={reading}
             >
-              <input
-                className={styles.urlInput}
-                type="text"
-                inputMode="url"
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="…or paste a link to a song, a video, or a PDF"
-                aria-label="Import a tab from a link"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                disabled={reading}
-              />
-              <button
-                type="submit"
-                className={styles.urlButton}
-                disabled={reading || url.trim().length === 0}
-              >
-                Import
-              </button>
-            </form>
-            {reading && videoStage ? (
-              <p className={styles.urlHint} role="status">
-                {videoStage}
-                {videoProgress !== null ? ` · ${Math.round(videoProgress * 100)}%` : ''}
-              </p>
-            ) : videoReady === false ? (
-              <p className={styles.urlHint}>
-                A PDF link works. Video links need the extraction service, which is not running —
-                start it with npm run dev.
-              </p>
-            ) : videoNamesShapes ? (
-              <p className={styles.urlHint}>
-                A video link is read by the local extraction service, which reads the printed shapes
-                itself. Anything it is unsure of it leaves out and tells you about.
-              </p>
-            ) : (
-              <p className={styles.urlHint}>
-                A video link is read by the local extraction service, which shows you the printed
-                shapes to name once per font.
-              </p>
-            )}
+              {reading ? 'Reading…' : '＋ Add a PDF'}
+            </button>
+          </header>
 
-            {entries.length === 0 ? (
-              <div className={styles.empty}>
-                <span className={styles.emptyIcon} aria-hidden="true">
-                  ⤓
-                </span>
-                <p className={styles.emptyText}>
-                  Add a tab PDF, or drop one anywhere on the page. It stays on this device and
-                  opens instantly next time.
-                </p>
-              </div>
-            ) : (
-              <div className={styles.list}>
-                {entries.map((item) => {
-                  const editing = renameId === item.id
-                  const confirming = confirmId === item.id
-                  return (
-                    <div
-                      key={item.id}
-                      className={`${styles.row} ${item.id === openId ? styles.rowOn : ''}`}
-                    >
-                      {editing ? (
-                        <form
-                          className={styles.renameForm}
-                          onSubmit={(e) => {
-                            e.preventDefault()
-                            commitRename()
-                          }}
+          <form
+            className={styles.urlForm}
+            onSubmit={(e) => {
+              e.preventDefault()
+              const link = url.trim()
+              if (link.length === 0 || reading) return
+              onImportUrl(link)
+              setUrl('')
+            }}
+          >
+            <input
+              className={styles.urlInput}
+              type="text"
+              inputMode="url"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="…or paste a link to a song, a video, or a PDF"
+              aria-label="Import a tab from a link"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              disabled={reading}
+            />
+            <button
+              type="submit"
+              className={styles.urlButton}
+              disabled={reading || url.trim().length === 0}
+            >
+              Import
+            </button>
+          </form>
+          {reading && videoStage ? (
+            <p className={styles.urlHint} role="status">
+              {videoStage}
+              {videoProgress !== null ? ` · ${Math.round(videoProgress * 100)}%` : ''}
+            </p>
+          ) : videoReady === false ? (
+            <p className={styles.urlHint}>
+              A PDF link works. Video links need the extraction service, which is not running —
+              start it with npm run dev.
+            </p>
+          ) : videoNamesShapes ? (
+            <p className={styles.urlHint}>
+              A video link is read by the local extraction service, which reads the printed shapes
+              itself. Anything it is unsure of it leaves out and tells you about.
+            </p>
+          ) : (
+            <p className={styles.urlHint}>
+              A video link is read by the local extraction service, which shows you the printed
+              shapes to name once per font.
+            </p>
+          )}
+
+          {entries.length === 0 ? (
+            <div className={styles.empty}>
+              <span className={styles.emptyIcon} aria-hidden="true">
+                ⤓
+              </span>
+              <p className={styles.emptyText}>
+                Add a tab PDF, or drop one anywhere on the page. It stays on this device and
+                opens instantly next time.
+              </p>
+            </div>
+          ) : (
+            <div className={styles.list}>
+              {entries.map((item) => {
+                const editing = renameId === item.id
+                const confirming = confirmId === item.id
+                return (
+                  <div
+                    key={item.id}
+                    className={`${styles.row} ${item.id === openId ? styles.rowOn : ''}`}
+                  >
+                    {editing ? (
+                      <form
+                        className={styles.renameForm}
+                        onSubmit={(e) => {
+                          e.preventDefault()
+                          commitRename()
+                        }}
+                      >
+                        <input
+                          className={styles.renameInput}
+                          type="text"
+                          autoFocus
+                          autoComplete="off"
+                          aria-label={`New name for ${item.title}`}
+                          value={draft}
+                          onChange={(e) => setDraft(e.target.value)}
+                        />
+                        <button
+                          type="submit"
+                          className={styles.renameSave}
+                          disabled={draft.trim().length === 0}
                         >
-                          <input
-                            className={styles.renameInput}
-                            type="text"
-                            autoFocus
-                            autoComplete="off"
-                            aria-label={`New name for ${item.title}`}
-                            value={draft}
-                            onChange={(e) => setDraft(e.target.value)}
-                          />
-                          <button
-                            type="submit"
-                            className={styles.renameSave}
-                            disabled={draft.trim().length === 0}
-                          >
-                            Save
-                          </button>
-                          <button
-                            type="button"
-                            className={styles.renameCancel}
-                            onClick={() => setRenameId(null)}
-                          >
-                            Cancel
-                          </button>
-                        </form>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            className={styles.rowOpen}
-                            onClick={() => {
-                              onOpen(item.id)
-                              close()
-                            }}
-                          >
-                            <span className={styles.rowTitle}>
-                              {item.title}
-                              {item.artist && (
-                                <>
-                                  {' '}
-                                  <span className={styles.rowDash}>—</span>{' '}
-                                  <span className={styles.rowArtist}>{item.artist}</span>
-                                </>
-                              )}
-                            </span>
-                            <span className={styles.rowMeta}>
-                              <span className={styles.rowSource}>{SOURCE_LABEL[item.source]}</span>
-                              {describe(item)}
-                            </span>
-                          </button>
-                          {!confirming && (
-                            <button
-                              type="button"
-                              className={styles.rename}
-                              onClick={() => startRename(item)}
-                              aria-label={`Rename ${item.title}`}
-                            >
-                              ✎
-                            </button>
-                          )}
-                        </>
-                      )}
-                      {editing ? null : confirming ? (
-                        <span className={styles.confirm}>
-                          <button
-                            type="button"
-                            className={styles.confirmYes}
-                            onClick={() => {
-                              onRemove(item.id)
-                              setConfirmId(null)
-                            }}
-                          >
-                            Remove
-                          </button>
-                          <button
-                            type="button"
-                            className={styles.confirmNo}
-                            onClick={() => setConfirmId(null)}
-                          >
-                            Keep
-                          </button>
-                        </span>
-                      ) : (
+                          Save
+                        </button>
                         <button
                           type="button"
-                          className={styles.remove}
-                          onClick={() => setConfirmId(item.id)}
-                          aria-label={`Remove ${item.title}`}
+                          className={styles.renameCancel}
+                          onClick={() => setRenameId(null)}
                         >
-                          ✕
+                          Cancel
                         </button>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </div>
-        </Portal>
+                      </form>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          className={styles.rowOpen}
+                          onClick={() => {
+                            onOpen(item.id)
+                            close()
+                          }}
+                        >
+                          <span className={styles.rowTitle}>
+                            {item.title}
+                            {item.artist && (
+                              <>
+                                {' '}
+                                <span className={styles.rowDash}>—</span>{' '}
+                                <span className={styles.rowArtist}>{item.artist}</span>
+                              </>
+                            )}
+                          </span>
+                          <span className={styles.rowMeta}>
+                            <span className={styles.rowSource}>{SOURCE_LABEL[item.source]}</span>
+                            {describe(item)}
+                          </span>
+                        </button>
+                        {!confirming && (
+                          <button
+                            type="button"
+                            className={styles.rename}
+                            onClick={() => startRename(item)}
+                            aria-label={`Rename ${item.title}`}
+                          >
+                            ✎
+                          </button>
+                        )}
+                      </>
+                    )}
+                    {editing ? null : confirming ? (
+                      <span className={styles.confirm}>
+                        <button
+                          type="button"
+                          className={styles.confirmYes}
+                          onClick={() => {
+                            onRemove(item.id)
+                            setConfirmId(null)
+                          }}
+                        >
+                          Remove
+                        </button>
+                        <button
+                          type="button"
+                          className={styles.confirmNo}
+                          onClick={() => setConfirmId(null)}
+                        >
+                          Keep
+                        </button>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className={styles.remove}
+                        onClick={() => setConfirmId(item.id)}
+                        aria-label={`Remove ${item.title}`}
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </Sheet>
       )}
 
       {dragging && (

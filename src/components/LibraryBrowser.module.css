@@ -20,7 +20,7 @@
 
 @media (hover: hover) {
   .trigger:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.78);
+    background: var(--glass-hover);
     transform: translateY(-1px);
   }
 }
@@ -31,8 +31,6 @@
 }
 
 .triggerIcon {
-  font-family: var(--mono);
-  font-size: 13px;
   color: var(--accent-lilac);
 }
 
@@ -49,7 +47,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(42, 30, 58, 0.28);
+  background: var(--scrim);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
 }
@@ -61,7 +59,7 @@
   gap: var(--space-3);
   padding: var(--space-7) var(--space-8);
   border-radius: var(--r-glass-inner);
-  background: rgba(255, 255, 255, 0.9);
+  background: var(--surface-4);
   border: 2px dashed var(--accent-lilac);
   font-family: var(--sans);
   font-size: 14px;
@@ -85,9 +83,9 @@
   max-width: min(520px, calc(100vw - 32px));
   padding: 12px 14px;
   border-radius: 16px;
-  background: rgba(255, 255, 255, 0.94);
+  background: var(--surface-4);
   border: 1px solid var(--glass-border);
-  box-shadow: 0 20px 50px -20px rgba(90, 60, 120, 0.4);
+  box-shadow: 0 20px 50px -20px var(--shadow-cast);
   font-family: var(--sans);
   font-size: 12px;
   line-height: 1.45;
@@ -100,21 +98,21 @@
   height: 22px;
   border-radius: 50%;
   border: 1px solid var(--glass-border-soft);
-  background: rgba(255, 255, 255, 0.6);
+  background: var(--surface-2);
   color: var(--ink-muted);
-  font-size: 10px;
+  font-size: max(10px, var(--type-floor));
   line-height: 1;
   cursor: pointer;
 }
 
 .triggerCount {
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: max(10px, var(--type-floor));
   min-width: 16px;
   padding: 1px 5px;
   border-radius: var(--r-pill);
   background: var(--accent-gradient);
-  color: #fff;
+  color: var(--ink-on-accent);
   text-align: center;
 }
 
@@ -122,7 +120,7 @@
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: rgba(90, 60, 120, 0.22);
+  background: var(--scrim);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
@@ -140,7 +138,7 @@
   gap: var(--space-4);
   padding: var(--space-6);
   border-radius: clamp(20px, 3vw, 32px);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.88));
+  background: var(--glass-pop);
   border: 1px solid var(--glass-border);
   backdrop-filter: blur(26px) saturate(1.15);
   -webkit-backdrop-filter: blur(26px) saturate(1.15);
@@ -170,7 +168,7 @@
 
 .headSub {
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: max(9px, var(--type-floor));
   text-transform: uppercase;
   letter-spacing: 0.12em;
   color: var(--ink-muted);
@@ -184,7 +182,7 @@
   padding: 8px 14px;
   border-radius: var(--r-pill);
   background: var(--accent-gradient);
-  color: #fff;
+  color: var(--ink-on-accent);
   border: 1px solid transparent;
   cursor: pointer;
   white-space: nowrap;
@@ -208,7 +206,7 @@
   font-size: 11px;
   padding: 7px 11px;
   border-radius: var(--r-pill);
-  background: rgba(255, 255, 255, 0.7);
+  background: var(--surface-3);
   border: 1px solid var(--glass-border-soft);
   color: var(--ink);
 }
@@ -224,7 +222,7 @@
   font-weight: 500;
   padding: 7px 12px;
   border-radius: var(--r-pill);
-  background: rgba(255, 255, 255, 0.7);
+  background: var(--surface-3);
   color: var(--ink-pill);
   border: 1px solid var(--glass-border-soft);
   cursor: pointer;
@@ -238,7 +236,7 @@
 
 .urlHint {
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: max(9px, var(--type-floor));
   letter-spacing: 0.04em;
   color: var(--ink-muted);
 }
@@ -268,7 +266,7 @@
 
 @media (hover: hover) {
   .row:hover {
-    background: rgba(255, 255, 255, 0.9);
+    background: var(--glass-active);
     border-color: var(--glass-border-soft);
   }
 }
@@ -316,7 +314,7 @@
   align-items: center;
   gap: var(--space-2);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: max(9px, var(--type-floor));
   color: var(--ink-muted);
 }
 
@@ -325,11 +323,11 @@
   padding: 1px 6px;
   border-radius: var(--r-pill);
   border: 1px solid var(--glass-border-soft);
-  background: rgba(255, 255, 255, 0.6);
+  background: var(--surface-2);
   color: var(--ink-pill);
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  font-size: 8px;
+  font-size: max(8px, var(--type-floor));
 }
 
 .remove {
@@ -340,14 +338,14 @@
   border: 1px solid transparent;
   background: transparent;
   color: var(--ink-muted);
-  font-size: 10px;
+  font-size: max(10px, var(--type-floor));
   line-height: 1;
   cursor: pointer;
 }
 
 @media (hover: hover) {
   .remove:hover {
-    background: rgba(255, 255, 255, 0.8);
+    background: var(--glass-hover);
     border-color: var(--glass-border-soft);
     color: var(--tune-flat);
   }
@@ -368,7 +366,7 @@
 
 @media (hover: hover) {
   .rename:hover {
-    background: rgba(255, 255, 255, 0.8);
+    background: var(--glass-hover);
     border-color: var(--glass-border-soft);
     color: var(--accent-lilac);
   }
@@ -390,7 +388,7 @@
   font-size: 13px;
   padding: 6px 10px;
   border-radius: var(--r-pill);
-  background: rgba(255, 255, 255, 0.85);
+  background: var(--surface-4);
   border: 1px solid var(--glass-border-soft);
   color: var(--ink);
 }
@@ -409,7 +407,7 @@
 
 .renameSave {
   background: var(--accent-gradient);
-  color: #fff;
+  color: var(--ink-on-accent);
   border: 1px solid transparent;
 }
 
@@ -419,7 +417,7 @@
 }
 
 .renameCancel {
-  background: rgba(255, 255, 255, 0.7);
+  background: var(--surface-3);
   color: var(--ink-pill);
   border: 1px solid var(--glass-border-soft);
 }
@@ -443,12 +441,12 @@
 
 .confirmYes {
   background: var(--tune-flat);
-  color: #fff;
+  color: var(--ink-inverse);
   border: 1px solid transparent;
 }
 
 .confirmNo {
-  background: rgba(255, 255, 255, 0.7);
+  background: var(--surface-3);
   color: var(--ink-pill);
   border: 1px solid var(--glass-border-soft);
 }
@@ -474,4 +472,51 @@
   font-size: 12px;
   line-height: 1.6;
   color: var(--ink-muted);
+}
+
+@media (pointer: coarse) {
+  .addButton,
+  .urlButton {
+    min-height: 42px;
+    padding: 0 16px;
+    font-size: 13px;
+  }
+  .urlInput,
+  .renameInput {
+    min-height: 42px;
+    font-family: var(--sans);
+  }
+  .remove,
+  .rename {
+    width: 42px;
+    height: 42px;
+    font-size: 14px;
+  }
+  .renameSave,
+  .renameCancel,
+  .confirmYes,
+  .confirmNo {
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+  .rowTitle {
+    font-size: 15px;
+  }
+  .toast button {
+    width: 36px;
+    height: 36px;
+    font-size: 13px;
+  }
+}
+
+/* Too short to pin a header over a list, so the whole sheet scrolls. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .drawer {
+    overflow-y: auto;
+  }
+  .list {
+    flex: none;
+    overflow: visible;
+  }
 }

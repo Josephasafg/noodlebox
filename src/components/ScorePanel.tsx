@@ -56,7 +56,7 @@ export function ScorePanel({
   const closeNote = useCallback(() => setEditing(null), [])
 
   const sections = useMemo(
-    () => score.measures.filter((m) => m.marker !== undefined),
+    () => score.measures.filter((m) => m.marker?.trim()),
     [score.measures],
   )
 
@@ -170,6 +170,8 @@ export function ScorePanel({
         onPlayFrom={onPlayFrom}
         onEditNote={openNote}
         scrollToMeasure={scrollTo}
+        // The note editor is pinned beside its note, which must not move away.
+        follow={editing === null}
       />
 
       {editing !== null && (

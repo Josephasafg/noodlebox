@@ -11,6 +11,8 @@ import { sheetHasWords } from './chords/types'
 import { LibraryBrowser } from './components/LibraryBrowser'
 import { ShapeNamer } from './components/ShapeNamer'
 import { Tuner } from './components/Tuner'
+import { ThemeToggle } from './components/ThemeToggle'
+import { LoadingIcon, PlayIcon, StopIcon } from './components/icons'
 import { useScaleState } from './hooks/useScaleState'
 import { useGuitarPlayback } from './hooks/useGuitarPlayback'
 import { useScoreLibrary } from './hooks/useScoreLibrary'
@@ -361,59 +363,61 @@ export function App() {
           <span className="app__brand">noodlebox</span>
         </div>
         <div className="app__navRight">
-          <ScaleMenu
-            keyPc={key}
-            scale={scale}
-            onKeyChange={setKey}
-            onScaleChange={setScale}
-          />
-          <SoloBrowser
-            scale={scale}
-            keyPc={key}
-            selectedLickId={lickId}
-            selectedSongId={songId}
-            onSelectLick={selectLick}
-            onSelectSong={selectSong}
-          />
-          <LibraryBrowser
-            entries={library.entries}
-            openId={library.entry?.id ?? null}
-            status={library.status}
-            error={library.error}
-            progress={library.progress}
-            videoStage={library.videoJob?.stage ?? null}
-            videoProgress={library.videoJob?.progress ?? null}
-            videoReady={library.videoReady}
-            videoNamesShapes={library.videoNamesShapes}
-            onCheckVideoServer={() => void library.checkVideoServer()}
-            onImport={(file) => {
-              setPreferred('score')
-              setPlayFrom(0)
-              void library.importFile(file)
-            }}
-            onImportUrl={(url) => {
-              setPreferred('score')
-              setPlayFrom(0)
-              void library.importUrl(url)
-            }}
-            onOpen={(id) => {
-              setPreferred('score')
-              setPlayFrom(0)
-              void library.open(id)
-            }}
-            onRename={(id, title) => void library.rename(id, title)}
-            onRemove={(id) => void library.remove(id)}
-            onDismissError={library.dismissError}
-          />
-          {library.videoJob?.state === 'naming' && (
-            <ShapeNamer
-              job={library.videoJob}
-              busy={library.status === 'reading'}
-              onSubmit={(labels) => void library.nameShapes(labels)}
-              onCancel={library.cancelVideo}
+          <div className="app__tabs">
+            <ScaleMenu
+              keyPc={key}
+              scale={scale}
+              onKeyChange={setKey}
+              onScaleChange={setScale}
             />
-          )}
-          <Tuner />
+            <SoloBrowser
+              scale={scale}
+              keyPc={key}
+              selectedLickId={lickId}
+              selectedSongId={songId}
+              onSelectLick={selectLick}
+              onSelectSong={selectSong}
+            />
+            <LibraryBrowser
+              entries={library.entries}
+              openId={library.entry?.id ?? null}
+              status={library.status}
+              error={library.error}
+              progress={library.progress}
+              videoStage={library.videoJob?.stage ?? null}
+              videoProgress={library.videoJob?.progress ?? null}
+              videoReady={library.videoReady}
+              videoNamesShapes={library.videoNamesShapes}
+              onCheckVideoServer={() => void library.checkVideoServer()}
+              onImport={(file) => {
+                setPreferred('score')
+                setPlayFrom(0)
+                void library.importFile(file)
+              }}
+              onImportUrl={(url) => {
+                setPreferred('score')
+                setPlayFrom(0)
+                void library.importUrl(url)
+              }}
+              onOpen={(id) => {
+                setPreferred('score')
+                setPlayFrom(0)
+                void library.open(id)
+              }}
+              onRename={(id, title) => void library.rename(id, title)}
+              onRemove={(id) => void library.remove(id)}
+              onDismissError={library.dismissError}
+            />
+            {library.videoJob?.state === 'naming' && (
+              <ShapeNamer
+                job={library.videoJob}
+                busy={library.status === 'reading'}
+                onSubmit={(labels) => void library.nameShapes(labels)}
+                onCancel={library.cancelVideo}
+              />
+            )}
+            <Tuner />
+          </div>
           <button
             type="button"
             className={`app__playPill ${playback.source !== null ? 'is-on' : ''}`}
@@ -432,10 +436,15 @@ export function App() {
             }
           >
             <span className="app__playIcon" aria-hidden="true">
-              {playback.loading ? '◌' : playback.playing ? '■' : '▶'}
+              {playback.loading ? <LoadingIcon /> : playback.playing ? <StopIcon /> : <PlayIcon />}
             </span>
-            <span>{playback.loading ? 'loading' : playback.playing ? 'stop' : 'play'}</span>
+            <span className="app__playLabel">
+              {playback.loading ? 'loading' : playback.playing ? 'stop' : 'play'}
+            </span>
           </button>
+        </div>
+        <div className="app__navEnd">
+          <ThemeToggle />
           <span className="app__avatar" />
         </div>
       </nav>

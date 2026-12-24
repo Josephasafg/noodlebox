@@ -6,10 +6,10 @@
   gap: var(--space-3);
   padding: clamp(12px, 2vw, 20px);
   border-radius: clamp(18px, 2.5vw, 28px);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.36));
+  background: var(--glass-panel);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(18px) saturate(1.1);
-  -webkit-backdrop-filter: blur(18px) saturate(1.1);
+  backdrop-filter: var(--lens-panel);
+  -webkit-backdrop-filter: var(--lens-panel);
   box-shadow: var(--glass-shadow);
 }
 
@@ -64,22 +64,19 @@
 
 @media (hover: hover) {
   .play:hover {
-    background: rgba(255, 255, 255, 0.78);
+    background: var(--glass-hover);
     transform: translateY(-1px);
   }
 }
 
 .playOn {
   background: var(--accent-gradient);
-  color: #fff;
+  color: var(--ink-on-accent);
   border-color: transparent;
 }
 
 .playIcon {
-  font-family: var(--mono);
-  font-size: 9px;
-  width: 10px;
-  text-align: center;
+  display: inline-flex;
 }
 
 .close {
@@ -88,7 +85,7 @@
   flex: none;
   border-radius: 50%;
   border: 1px solid var(--glass-border-soft);
-  background: rgba(255, 255, 255, 0.55);
+  background: var(--surface-1);
   color: var(--ink-muted);
   font-size: 12px;
   line-height: 1;
@@ -107,39 +104,39 @@
 .badgeBorrowed,
 .badgeWarn {
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: max(9px, var(--type-floor));
   padding: 4px 8px;
   border-radius: var(--r-pill);
   white-space: nowrap;
 }
 
 .badge {
-  background: rgba(255, 255, 255, 0.66);
+  background: var(--surface-2);
   border: 1px solid var(--glass-border-soft);
   color: var(--ink-chip);
 }
 
 .badgeKey {
   background: var(--chip-root-gradient);
-  color: #fff;
+  color: var(--ink-on-accent);
 }
 
 .badgeTech {
   background: rgba(255, 138, 101, 0.14);
   border: 1px solid rgba(255, 138, 101, 0.32);
-  color: #b5502f;
+  color: var(--accent-peach-ink);
 }
 
 .badgeBorrowed {
   background: rgba(194, 135, 240, 0.18);
   border: 1px solid rgba(194, 135, 240, 0.36);
-  color: #7b4ba8;
+  color: var(--accent-lilac-ink);
 }
 
 .badgeWarn {
   background: rgba(227, 93, 106, 0.14);
   border: 1px solid rgba(227, 93, 106, 0.36);
-  color: #a83744;
+  color: var(--accent-rose-ink);
 }
 
 .tip {
@@ -154,9 +151,20 @@
 
 .tipLabel {
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: max(9px, var(--type-floor));
   text-transform: uppercase;
   letter-spacing: 0.14em;
   color: var(--accent-peach);
   flex: none;
+}
+
+@media (pointer: coarse) {
+  .close {
+    width: 40px;
+    height: 40px;
+    font-size: 14px;
+  }
+  .play {
+    min-height: 42px;
+  }
 }

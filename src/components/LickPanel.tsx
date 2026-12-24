@@ -6,6 +6,7 @@ import {
   type ResolvedLick,
 } from '../theory/licks'
 import { TabStaff } from './TabStaff'
+import { LoadingIcon, PlayIcon, StopIcon } from './icons'
 import styles from './LickPanel.module.css'
 
 interface Props {
@@ -57,7 +58,7 @@ export function LickPanel({
             aria-label={playing ? 'Stop lick playback' : 'Play lick'}
           >
             <span className={styles.playIcon} aria-hidden="true">
-              {loading ? '◌' : playing ? '■' : '▶'}
+              {loading ? <LoadingIcon size={12} /> : playing ? <StopIcon size={12} /> : <PlayIcon size={12} />}
             </span>
             <span>{loading ? 'loading' : playing ? 'stop' : 'play'}</span>
           </button>

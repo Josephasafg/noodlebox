@@ -1,7 +1,6 @@
 .scroller {
   width: 100%;
   display: flex;
-  justify-content: center;
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
@@ -10,6 +9,9 @@
 
 .svg {
   display: block;
+  /* Centres a short lick. Centring the row instead would push a long one off
+     its left edge, where no scrolling can reach. */
+  margin-inline: auto;
   height: auto;
   flex: none;
 }
@@ -28,7 +30,7 @@
 }
 
 .fretActive {
-  fill: #fff;
+  fill: var(--ink-on-accent);
 }
 
 .mark {

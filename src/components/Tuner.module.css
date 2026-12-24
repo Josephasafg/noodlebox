@@ -24,14 +24,12 @@
 }
 @media (hover: hover) {
   .trigger:hover {
-    background: rgba(255, 255, 255, 0.75);
+    background: var(--glass-hover);
     transform: translateY(-1px);
   }
 }
 .trigger:active { transform: translateY(0); }
 .triggerIcon {
-  width: 14px; height: 14px;
-  display: inline-flex; align-items: center; justify-content: center;
   color: var(--ink-pill);
 }
 
@@ -39,7 +37,7 @@
 .scrim {
   position: fixed;
   inset: 0;
-  background: rgba(90, 60, 120, 0.2);
+  background: var(--scrim);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   z-index: 50;
@@ -63,7 +61,7 @@
   max-height: calc(100vh - 48px);
   overflow-y: auto;
   z-index: 51;
-  background: linear-gradient(180deg, var(--glass-fill-top), var(--glass-fill-bottom));
+  background: var(--glass-drawer);
   border: 1px solid var(--glass-border);
   border-radius: 32px;
   padding: 24px 28px 22px;
@@ -83,7 +81,7 @@
   width: 28px; height: 28px;
   display: inline-flex; align-items: center; justify-content: center;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.5);
+  background: var(--surface-1);
   border: 1px solid var(--glass-border-soft);
   color: var(--ink-pill);
   font-family: var(--mono); font-size: 12px;
@@ -91,11 +89,11 @@
   transition: background 150ms ease;
 }
 @media (hover: hover) {
-  .close:hover { background: #fff; color: var(--ink); }
+  .close:hover { background: var(--glass-active); color: var(--ink); }
 }
 
 .label {
-  font-size: 10px;
+  font-size: max(10px, var(--type-floor));
   text-transform: uppercase;
   letter-spacing: 0.22em;
   color: var(--ink-muted);
@@ -113,7 +111,7 @@
   display: flex; align-items: center; justify-content: space-between;
   padding: 10px 12px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.45);
+  background: var(--surface-1);
   border: 1px solid var(--glass-border-soft);
   font-family: var(--sans); font-size: 12px;
   color: var(--ink-chip);
@@ -122,17 +120,17 @@
   box-sizing: border-box;
 }
 @media (hover: hover) {
-  .tuning:hover:not(.tuningOn) { background: #fff; }
+  .tuning:hover:not(.tuningOn) { background: var(--glass-active); }
 }
 .tuningOn {
-  background: var(--ink); color: #fff; border-color: transparent;
+  background: var(--ink); color: var(--ink-inverse); border-color: transparent;
 }
 .tuningName { font-weight: 600; }
 .tuningNotes {
-  font-family: var(--mono); font-size: 10px;
+  font-family: var(--mono); font-size: max(10px, var(--type-floor));
   color: var(--ink-muted); letter-spacing: 0.04em;
 }
-.tuningOn .tuningNotes { color: rgba(255, 255, 255, 0.7); }
+.tuningOn .tuningNotes { color: var(--ink-inverse); opacity: 0.7; }
 
 /* ===== right: meter area ===== */
 .main {
@@ -170,7 +168,7 @@
 .centsWarn  { color: var(--tune-warn); }
 .centsFlat  { color: var(--tune-flat); }
 .hz {
-  font-family: var(--mono); font-size: 10px;
+  font-family: var(--mono); font-size: max(10px, var(--type-floor));
   color: var(--ink-muted); letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -186,7 +184,7 @@
   gap: 2px;
   padding: 8px 6px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.45);
+  background: var(--surface-1);
   border: 1px solid var(--glass-border-soft);
   font-family: var(--mono);
   min-height: 52px;
@@ -196,21 +194,21 @@
 }
 @media (hover: hover) {
   .string:hover:not(.stringActive):not(.stringGood) {
-    background: rgba(255, 255, 255, 0.75);
+    background: var(--glass-hover);
   }
 }
 .stringName { font-size: 13px; font-weight: 600; color: var(--ink); }
-.stringHz { font-size: 9px; color: var(--ink-muted); letter-spacing: 0.06em; }
+.stringHz { font-size: max(9px, var(--type-floor)); color: var(--ink-muted); letter-spacing: 0.06em; }
 .stringActive {
   background: var(--accent-gradient); border-color: transparent;
 }
 .stringActive .stringName,
-.stringActive .stringHz { color: #fff; }
+.stringActive .stringHz { color: var(--ink-on-accent); }
 .stringGood {
   background: var(--tune-good); border-color: transparent;
 }
 .stringGood .stringName,
-.stringGood .stringHz { color: #fff; }
+.stringGood .stringHz { color: var(--ink-inverse); }
 
 /* ===== mic permission splash ===== */
 .permWrap {
@@ -225,7 +223,7 @@
   display: inline-flex; align-items: center; justify-content: center;
   border-radius: 50%;
   background: var(--accent-gradient);
-  color: #fff;
+  color: var(--ink-on-accent);
   font-size: 24px;
 }
 .permTitle {
@@ -248,9 +246,9 @@
   border-radius: var(--r-pill);
   font-family: var(--sans); font-size: 13px; font-weight: 500;
   background: var(--accent-gradient);
-  color: #fff;
+  color: var(--ink-on-accent);
   cursor: pointer;
-  box-shadow: 0 6px 16px -6px rgba(184, 83, 26, 0.45);
+  box-shadow: 0 6px 16px -6px var(--shadow-accent);
   box-sizing: border-box;
 }
 .permBtn:active { transform: translateY(1px); }
@@ -284,12 +282,12 @@
 /* ===== source toggle ===== */
 .modeRow {
   display: flex; align-items: center; justify-content: space-between;
-  font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em;
+  font-family: var(--mono); font-size: max(10px, var(--type-floor)); letter-spacing: 0.12em;
   color: var(--ink-muted); text-transform: uppercase;
 }
 .modeBtn {
   all: unset;
-  font-family: var(--mono); font-size: 10px;
+  font-family: var(--mono); font-size: max(10px, var(--type-floor));
   color: var(--ink-pill);
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -297,9 +295,24 @@
 }
 
 /* ===== narrow / landscape adjustments ===== */
-@media (max-width: 600px) {
-  .trigger { padding: 10px 12px; }
-  .trigger > .triggerLabel { display: none; }
+@media (pointer: coarse) {
+  .close {
+    width: 40px;
+    height: 40px;
+    font-size: 14px;
+  }
+  .tuning {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .permBtn {
+    min-height: 46px;
+    font-size: 15px;
+  }
+  .permAlt,
+  .modeBtn {
+    padding: 10px 0;
+  }
 }
 
 @media (max-width: 720px) {
@@ -314,6 +327,32 @@
   .note { font-size: 56px; }
 }
 
+/* Two columns of tunings, so the strings below the meter are in reach without
+   scrolling for them. */
+@media (max-width: 600px) {
+  .label {
+    line-height: 32px;
+  }
+  .tuningList {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .tuning {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 6px 12px;
+  }
+  .string {
+    padding-inline: 2px;
+  }
+  .stringHz {
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+}
+
 /* ============================================================
    Landscape mobile (max-height: 520px) — V2 needle-dominant tuner
    Full-screen takeover. Splash-then-live, big detected note,
@@ -321,28 +360,6 @@
    ============================================================ */
 
 @media (max-height: 520px) and (orientation: landscape) {
-
-  /* Trigger pill — match rail icon vocabulary */
-  .trigger {
-    background: rgba(255, 255, 255, 0.55);
-    backdrop-filter: blur(12px) saturate(1.2);
-    -webkit-backdrop-filter: blur(12px) saturate(1.2);
-    border: 1px solid rgba(255, 255, 255, 0.8);
-    color: var(--ink);
-    padding: 0;
-    width: 40px;
-    height: 40px;
-    min-height: 40px;
-    border-radius: 12px;
-    justify-content: center;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  }
-  .triggerLabel {
-    display: none;
-  }
-  .triggerIcon {
-    font-size: 16px;
-  }
 
   /* Scrim — full screen behind drawer, but transparent (drawer covers all) */
   .scrim {
@@ -383,13 +400,13 @@
   }
   .drawer::before {
     width: 320px; height: 320px;
-    background: var(--blob-peach, #ffd0b8);
+    background: var(--blob-peach);
     left: -10%; top: -50%;
     opacity: 0.65;
   }
   .drawer::after {
     width: 360px; height: 360px;
-    background: var(--blob-lilac, #e7ccf6);
+    background: var(--blob-lilac);
     right: -8%; bottom: -50%;
     opacity: 0.55;
   }
@@ -411,12 +428,12 @@
   }
   .headTitle {
     font-family: var(--mono);
-    font-size: 10px;
+    font-size: max(10px, var(--type-floor));
     color: var(--ink);
-    background: rgba(255, 255, 255, 0.55);
+    background: var(--surface-1);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.8);
+    border: 1px solid var(--glass-border);
     border-radius: 999px;
     padding: 6px 12px;
     display: inline-flex;
@@ -428,7 +445,7 @@
   }
   .headTitle::before {
     content: 'tuning';
-    font-size: 8.5px;
+    font-size: max(8.5px, var(--type-floor));
     color: var(--ink-muted);
     text-transform: uppercase;
     letter-spacing: 0.5px;
@@ -443,8 +460,8 @@
     height: 36px;
     padding: 0 14px 0 12px;
     border-radius: 999px;
-    border: 1px solid rgba(255, 255, 255, 0.8);
-    background: rgba(255, 255, 255, 0.55);
+    border: 1px solid var(--glass-border);
+    background: var(--surface-1);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     color: var(--ink);
@@ -532,18 +549,16 @@
     max-width: calc(100% - 40px);
     padding: 24px 32px;
     border-radius: 28px;
-    background: rgba(255, 255, 255, 0.7);
+    background: var(--surface-3);
     backdrop-filter: blur(20px) saturate(1.3);
     -webkit-backdrop-filter: blur(20px) saturate(1.3);
-    border: 1px solid rgba(255, 255, 255, 0.85);
-    box-shadow:
-      0 30px 70px -30px rgba(90, 60, 120, 0.3),
-      inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
     text-align: center;
   }
   .splashEyebrow {
     font-family: var(--mono);
-    font-size: 10px;
+    font-size: max(10px, var(--type-floor));
     color: var(--ink-muted);
     text-transform: uppercase;
     letter-spacing: 0.7px;
@@ -572,13 +587,13 @@
     padding: 13px 26px;
     border-radius: 999px;
     background: var(--accent-gradient);
-    color: #fff;
+    color: var(--ink-on-accent);
     border: none;
     font-family: var(--sans);
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
-    box-shadow: 0 8px 22px -6px rgba(184, 83, 26, 0.5);
+    box-shadow: 0 8px 22px -6px var(--shadow-accent);
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -616,16 +631,16 @@
       max(18px, env(safe-area-inset-right, 0))
       max(14px, env(safe-area-inset-bottom, 0))
       max(18px, env(safe-area-inset-left, 0));
-    background: linear-gradient(to top, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0));
+    background: linear-gradient(to top, var(--surface-1), transparent);
   }
   .stringBtn {
     flex: 1;
     height: 44px;
     border-radius: 14px;
-    background: rgba(255, 255, 255, 0.65);
-    border: 1px solid rgba(255, 255, 255, 0.85);
+    background: var(--surface-2);
+    border: 1px solid var(--glass-border);
     color: var(--ink);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    box-shadow: var(--glass-sheen);
     font-family: var(--mono);
     font-size: 15px;
     font-weight: 700;
@@ -642,9 +657,9 @@
   }
   .stringBtnActive {
     background: var(--accent-gradient);
-    color: #fff;
+    color: var(--ink-on-accent);
     border: none;
-    box-shadow: 0 6px 16px -6px rgba(184, 83, 26, 0.5);
+    box-shadow: 0 6px 16px -6px var(--shadow-accent);
   }
   .stringBtnTuned {
     background: rgba(47, 179, 122, 0.12);
@@ -653,8 +668,79 @@
   }
 }
 
+/* The same phone with Safari's bars showing, which take a quarter of the height. */
+@media (max-height: 330px) and (orientation: landscape) {
+  .head {
+    padding-top: 8px;
+  }
+  .close {
+    top: 6px;
+  }
+  .noteBig {
+    font-size: 60px;
+  }
+  .readoutLandscape,
+  .gauge,
+  .status {
+    margin-top: 2px;
+  }
+  .gauge {
+    height: 34px;
+  }
+  .splash {
+    padding: 14px 28px;
+  }
+  .splashEyebrow,
+  .splashCopy {
+    display: none;
+  }
+  .splashTitle {
+    margin: 0;
+    font-size: 20px;
+  }
+  .micBtn {
+    margin-top: 10px;
+  }
+  .splashAlt {
+    margin-top: 8px;
+  }
+}
+
 @keyframes tunerFadeIn {
   from { opacity: 0; }
   to   { opacity: 1; }
 }
 
+
+/* ===== input level meter =====
+   Shown while the mic is live so "nothing is happening" is never ambiguous. */
+.level {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; max-width: 260px;
+  margin-top: 6px;
+}
+.levelTrack {
+  flex: 1; height: 3px;
+  border-radius: 999px;
+  background: var(--surface-1);
+  border: 1px solid var(--glass-border-soft);
+  overflow: hidden;
+}
+.levelFill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent-gradient);
+  transition: width 90ms linear;
+}
+.levelFillLocked { background: var(--tune-good); }
+.levelFillDead   { background: var(--ink-muted); }
+.levelLabel {
+  font-family: var(--mono); font-size: max(9px, var(--type-floor));
+  color: var(--ink-muted);
+  letter-spacing: 0.12em; text-transform: uppercase;
+  min-width: 62px; text-align: right;
+}
+
+/* The last lock, kept on screen briefly after the note fades. Dimmed so it
+   reads as a held value rather than a live one. */
+.readoutHeld { opacity: 0.45; transition: opacity 160ms ease; }

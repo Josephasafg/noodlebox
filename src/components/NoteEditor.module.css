@@ -14,11 +14,11 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: 18px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(255, 255, 255, 0.9));
+  background: var(--glass-dialog);
   border: 1px solid var(--glass-border);
   backdrop-filter: blur(22px) saturate(1.15);
   -webkit-backdrop-filter: blur(22px) saturate(1.15);
-  box-shadow: 0 24px 60px -24px rgba(90, 60, 120, 0.45);
+  box-shadow: 0 24px 60px -24px var(--shadow-cast);
 }
 
 .head {
@@ -30,7 +30,7 @@
 
 .where {
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: max(9px, var(--type-floor));
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--ink-muted);
@@ -41,17 +41,17 @@
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 1px solid rgba(58, 42, 74, 0.14);
-  background: rgba(58, 42, 74, 0.04);
+  border: 1px solid var(--rule);
+  background: var(--wash-1);
   color: var(--ink-muted);
-  font-size: 10px;
+  font-size: max(10px, var(--type-floor));
   line-height: 1;
   cursor: pointer;
 }
 
 @media (hover: hover) {
   .close:hover {
-    background: rgba(58, 42, 74, 0.09);
+    background: var(--wash-2);
     color: var(--ink);
   }
 }
@@ -64,7 +64,7 @@
 
 .label {
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: max(9px, var(--type-floor));
   text-transform: uppercase;
   letter-spacing: 0.12em;
   color: var(--ink-muted);
@@ -77,8 +77,8 @@
   align-self: flex-start;
   padding: 3px 5px;
   border-radius: var(--r-pill);
-  background: rgba(58, 42, 74, 0.04);
-  border: 1px solid rgba(58, 42, 74, 0.12);
+  background: var(--wash-1);
+  border: 1px solid var(--rule);
 }
 
 .stepper button {
@@ -116,7 +116,7 @@
   color: var(--ink);
   background: transparent;
   border: none;
-  border-bottom: 1px solid rgba(58, 42, 74, 0.16);
+  border-bottom: 1px solid var(--rule);
 }
 
 /* The arrows would crowd a field this narrow; the steppers do that job. */
@@ -188,7 +188,7 @@
 .reads {
   margin: 0;
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: max(9px, var(--type-floor));
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--ink-muted);
@@ -199,4 +199,21 @@
   letter-spacing: 0;
   text-transform: none;
   color: var(--ink);
+}
+
+@media (pointer: coarse) {
+  .close {
+    width: 38px;
+    height: 38px;
+    font-size: 13px;
+  }
+  .stepper button {
+    width: 40px;
+    height: 40px;
+    font-size: 17px;
+  }
+  .attack {
+    min-height: 40px;
+    font-size: 14px;
+  }
 }

@@ -1,6 +1,8 @@
 // src/audio/pitch.ts
-// Live pitch detection using the McLeod / autocorrelation method.
+// Live pitch detection using the McLeod pitch method (MPM).
 // Streams frequency estimates from a microphone via Web Audio.
+
+import { beginCapture, endCapture, wake } from './session'
 
 export interface PitchSample {
   /** Detected fundamental in Hz, or null if no clear pitch. */
@@ -13,12 +15,61 @@ export interface PitchSample {
 
 export interface PitchStream {
   stop: () => Promise<void>
+  /** The rate the mic actually runs at. Handy when a reading looks wrong. */
+  sampleRate: number
+  /** The input device the browser gave us, when it says. */
+  deviceLabel: string
 }
 
-const SAMPLE_RATE_HINT = 44100
-const BUFFER_SIZE = 2048
-const MIN_RMS = 0.01
-const MIN_CLARITY = 0.9
+/** 4096 @ 48kHz is ~85ms — enough of a window to see several periods of low E. */
+const BUFFER_SIZE = 4096
+/**
+ * Only an early-out for frames with nothing in them — the clarity gate is what
+ * actually rejects noise, and it does so at every room-tone level tested. Set
+ * low so a decaying note stays tracked as it fades rather than cutting out a
+ * second after the pluck. Exported so the UI can tell "the mic is dead" apart
+ * from "nothing locked yet".
+ */
+export const SIGNAL_FLOOR = 0.0005
+const MIN_RMS = SIGNAL_FLOOR
+const MIN_CLARITY = 0.75
+/**
+ * A peak this close to the strongest one is treated as the true period. Peaks at
+ * exact multiples of the period score just as high as the period itself, so
+ * "strongest wins" reports the note an octave (or two) down; "earliest good one
+ * wins" is what makes MPM octave-safe.
+ */
+const PEAK_PICK_RATIO = 0.9
+/**
+ * Below the lowest note any tuning here uses (D2 = 73.4, in Drop D and friends)
+ * with room to be flat, but above 60 Hz mains hum — which is periodic enough to
+ * lock at 0.97 clarity if the range is allowed to reach it.
+ */
+const MIN_FREQ = 68
+const MAX_FREQ = 1200  // well above e1 fret 24 stuff
+/** The detector is far cheaper than it is useful at 60fps; a needle only needs 30. */
+const DETECT_INTERVAL_MS = 33
+
+const AUDIO_CONSTRAINTS: MediaTrackConstraints = {
+  // All three reshape the signal to flatter speech, which is the opposite of
+  // what a pitch detector wants.
+  echoCancellation: false,
+  noiseSuppression: false,
+  autoGainControl: false,
+}
+
+async function openMic(): Promise<MediaStream> {
+  try {
+    return await navigator.mediaDevices.getUserMedia({ audio: AUDIO_CONSTRAINTS, video: false })
+  } catch (err) {
+    // Some devices reject the processing constraints outright rather than
+    // ignoring them. A plain mic still tunes fine, so it beats failing.
+    if (err instanceof Error && (err.name === 'OverconstrainedError' || err.name === 'NotReadableError')) {
+      return navigator.mediaDevices.getUserMedia({ audio: true, video: false })
+    }
+    throw err
+  }
+}
 
 /**
  * Start the mic and call `onSample` ~30×/sec with the latest pitch estimate.
@@ -35,21 +86,19 @@ export async function startPitchStream(
     }
     throw new Error('Microphone API not available in this browser.')
   }
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: {
-      echoCancellation: false,
-      noiseSuppression: false,
-      autoGainControl: false,
-    },
-    video: false,
+  beginCapture()
+  const stream = await openMic().catch((problem: unknown) => {
+    endCapture()
+    throw problem
   })
 
   const AC = window.AudioContext ||
     (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-  const ctx = new AC({ sampleRate: SAMPLE_RATE_HINT })
-  if (ctx.state === 'suspended') {
-    await ctx.resume()
-  }
+  // Deliberately no sampleRate here. Pinning a rate the input device does not
+  // run at makes Safari hand back a silent MediaStreamSource, and costs a
+  // resample everywhere else; `ctx.sampleRate` is what the maths uses anyway.
+  const ctx = new AC()
+  await wake(ctx)
 
   const source = ctx.createMediaStreamSource(stream)
   const analyser = ctx.createAnalyser()
@@ -60,21 +109,27 @@ export async function startPitchStream(
   const buf = new Float32Array(analyser.fftSize)
   let raf = 0
   let stopped = false
+  let lastRun = 0
 
   const tick = () => {
     if (stopped) return
-    analyser.getFloatTimeDomainData(buf)
-    const sample = detectPitch(buf, ctx.sampleRate)
-    onSample(sample)
     raf = requestAnimationFrame(tick)
+    const now = performance.now()
+    if (now - lastRun < DETECT_INTERVAL_MS) return
+    lastRun = now
+    analyser.getFloatTimeDomainData(buf)
+    onSample(detectPitch(buf, ctx.sampleRate))
   }
   raf = requestAnimationFrame(tick)
 
   return {
+    sampleRate: ctx.sampleRate,
+    deviceLabel: stream.getAudioTracks()[0]?.label ?? '',
     stop: async () => {
       stopped = true
       cancelAnimationFrame(raf)
       stream.getTracks().forEach((t) => t.stop())
+      endCapture()
       source.disconnect()
       try {
         await ctx.close()
@@ -86,90 +141,99 @@ export async function startPitchStream(
 }
 
 /**
- * Autocorrelation pitch detector. Returns frequency in Hz or null if
- * the signal is too quiet or has no clear period.
+ * McLeod pitch detector. Returns frequency in Hz, or null if the signal is too
+ * quiet or has no clear period.
  *
- * Implementation note: this is a peak-picking ACF detector with parabolic
- * interpolation around the chosen lag. Plenty good for guitar-string tuning
- * (E2≈82 Hz to E5≈660 Hz) without pulling in a worklet.
+ * Builds the normalized square difference function over the lag range a guitar
+ * can occupy (E2≈82 Hz to E5≈660 Hz), then picks the period by MPM's rule —
+ * see PEAK_PICK_RATIO. Good to a couple of cents without pulling in a worklet.
  */
 export function detectPitch(buf: Float32Array, sampleRate: number): PitchSample {
   const n = buf.length
 
-  // RMS gate
+  // RMS gate — the cheap way to skip a frame with nothing in it.
   let sumSq = 0
   for (let i = 0; i < n; i++) sumSq += buf[i] * buf[i]
   const rms = Math.sqrt(sumSq / n)
   if (rms < MIN_RMS) return { freq: null, rms, clarity: 0 }
 
-  // Autocorrelation (limited lag range for guitar-relevant frequencies)
-  const minFreq = 60   // a hair below low E2 (82.4)
-  const maxFreq = 1200 // well above e1 fret 24 stuff
-  const minLag = Math.floor(sampleRate / maxFreq)
-  const maxLag = Math.floor(sampleRate / minFreq)
+  const minLag = Math.max(1, Math.floor(sampleRate / MAX_FREQ))
+  const maxLag = Math.min(n - 2, Math.floor(sampleRate / MIN_FREQ))
+  if (maxLag <= minLag) return { freq: null, rms, clarity: 0 }
 
-  // Compute normalized squared difference (NSDF) lite — close to McLeod
-  let bestLag = -1
-  let bestVal = 0
-  let prevVal = 0
-  let positivelySloped = false
+  // Correlate over a window that does not change with the lag. A window of
+  // `n - lag` would shrink as the lag grows, tilting the NSDF upward and
+  // dragging the peak off the true period.
+  const window = Math.min(n - maxLag, 2048)
+  if (window < minLag * 2) return { freq: null, rms, clarity: 0 }
 
-  for (let lag = minLag; lag <= maxLag && lag < n - 1; lag++) {
+  const nsdf = new Float32Array(maxLag + 2)
+  for (let lag = minLag; lag <= maxLag; lag++) {
     let acf = 0
-    for (let i = 0; i < n - lag; i++) {
-      acf += buf[i] * buf[i + lag]
-    }
-    // Normalize so amplitude doesn't bias us
     let norm = 0
-    for (let i = 0; i < n - lag; i++) {
-      norm += buf[i] * buf[i] + buf[i + lag] * buf[i + lag]
+    for (let i = 0; i < window; i++) {
+      const a = buf[i]
+      const b = buf[i + lag]
+      acf += a * b
+      norm += a * a + b * b
     }
-    const val = norm > 0 ? (2 * acf) / norm : 0
-
-    // Track first significant local peak after the autocorrelation has
-    // climbed back up from its zero crossing. Avoids picking lag=0 noise.
-    if (val > 0 && val > prevVal) {
-      positivelySloped = true
-    } else if (positivelySloped && val < prevVal) {
-      // local maximum was at (lag-1, prevVal)
-      if (prevVal > bestVal) {
-        bestVal = prevVal
-        bestLag = lag - 1
-      }
-      positivelySloped = false
-      // bail early once we've found a strong peak — saves CPU
-      if (bestVal > 0.95) break
-    }
-    prevVal = val
+    nsdf[lag] = norm > 0 ? (2 * acf) / norm : 0
   }
 
-  if (bestLag < 0 || bestVal < MIN_CLARITY) {
-    return { freq: null, rms, clarity: bestVal }
-  }
+  const chosen = pickPeriod(nsdf, minLag, maxLag)
+  if (chosen < 0) return { freq: null, rms, clarity: 0 }
 
-  // Parabolic interpolation around the peak for sub-sample accuracy
-  const refinedLag = parabolicInterpolate(buf, sampleRate, bestLag)
-  const freq = sampleRate / refinedLag
+  const clarity = nsdf[chosen]
+  if (clarity < MIN_CLARITY) return { freq: null, rms, clarity }
 
-  if (!isFinite(freq) || freq < minFreq || freq > maxFreq) {
-    return { freq: null, rms, clarity: bestVal }
+  const freq = sampleRate / interpolatePeak(nsdf, chosen)
+  if (!isFinite(freq) || freq < MIN_FREQ || freq > MAX_FREQ) {
+    return { freq: null, rms, clarity }
   }
-  return { freq, rms, clarity: bestVal }
+  return { freq, rms, clarity }
 }
 
-function parabolicInterpolate(buf: Float32Array, _sampleRate: number, lag: number): number {
-  // Re-evaluate ACF at lag-1, lag, lag+1 for a tighter peak estimate.
-  const acfAt = (l: number) => {
-    if (l < 1 || l >= buf.length) return 0
-    let sum = 0
-    for (let i = 0; i < buf.length - l; i++) sum += buf[i] * buf[i + l]
-    return sum
+/**
+ * MPM peak picking: the highest point of each positive lobe is a candidate, and
+ * the first candidate within PEAK_PICK_RATIO of the best one wins. Returns the
+ * lag, or -1 if the NSDF never rises.
+ */
+function pickPeriod(nsdf: Float32Array, minLag: number, maxLag: number): number {
+  let lag = minLag
+  // The lobe running down from lag 0 is not a period; skip past its zero crossing.
+  while (lag <= maxLag && nsdf[lag] > 0) lag++
+
+  const peaks: number[] = []
+  while (lag <= maxLag) {
+    if (nsdf[lag] <= 0) {
+      lag++
+      continue
+    }
+    let best = lag
+    while (lag <= maxLag && nsdf[lag] > 0) {
+      if (nsdf[lag] > nsdf[best]) best = lag
+      lag++
+    }
+    peaks.push(best)
   }
-  const a = acfAt(lag - 1)
-  const b = acfAt(lag)
-  const c = acfAt(lag + 1)
+  if (peaks.length === 0) return -1
+
+  let maxVal = 0
+  for (const p of peaks) if (nsdf[p] > maxVal) maxVal = nsdf[p]
+  const cutoff = PEAK_PICK_RATIO * maxVal
+  for (const p of peaks) if (nsdf[p] >= cutoff) return p
+  return peaks[0]
+}
+
+/** Parabola through the peak and its neighbours, for sub-sample accuracy. */
+function interpolatePeak(nsdf: Float32Array, lag: number): number {
+  if (lag < 1 || lag + 1 >= nsdf.length) return lag
+  const a = nsdf[lag - 1]
+  const b = nsdf[lag]
+  const c = nsdf[lag + 1]
   const denom = a - 2 * b + c
   if (Math.abs(denom) < 1e-9) return lag
   const shift = (0.5 * (a - c)) / denom
+  if (!isFinite(shift) || Math.abs(shift) > 1) return lag
   return lag + shift
 }

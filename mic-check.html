@@ -1,0 +1,129 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>noodlebox mic check</title>
+<style>
+  body { font: 14px/1.5 ui-monospace, Menlo, monospace; margin: 0; padding: 24px;
+         background: #14101c; color: #e8e2f0; }
+  h1 { font-size: 16px; letter-spacing: .1em; text-transform: uppercase; opacity: .6; }
+  button { font: inherit; padding: 10px 18px; border-radius: 10px; cursor: pointer;
+           border: 1px solid #6b4fa8; background: #241a38; color: #e8e2f0; margin-right: 8px; }
+  button:disabled { opacity: .4; cursor: default; }
+  table { border-collapse: collapse; margin-top: 18px; }
+  td { padding: 3px 18px 3px 0; }
+  td:first-child { opacity: .55; }
+  .big { font-size: 28px; }
+  .bar { height: 8px; background: #2c2340; border-radius: 99px; overflow: hidden; width: 320px; }
+  .bar > i { display: block; height: 100%; background: linear-gradient(90deg,#7a5bd0,#c98be0); }
+  #log { margin-top: 20px; white-space: pre; font-size: 12px; opacity: .75; max-height: 40vh; overflow: auto; }
+  .hint { opacity: .5; margin-top: 22px; max-width: 60ch; }
+</style>
+
+<h1>noodlebox mic check</h1>
+
+<button id="start">start mic</button>
+<button id="rec" disabled>record 5s of guitar</button>
+
+<table>
+  <tr><td>device</td><td id="dev">—</td></tr>
+  <tr><td>sample rate</td><td id="sr">—</td></tr>
+  <tr><td>level</td><td><div class="bar"><i id="lvl" style="width:0"></i></div></td></tr>
+  <tr><td>rms</td><td id="rms">—</td></tr>
+  <tr><td>clarity</td><td id="clar">—</td></tr>
+  <tr><td>detected</td><td id="freq" class="big">—</td></tr>
+</table>
+
+<div id="log"></div>
+
+<p class="hint">
+  Play a single open string, letting the others stay damped, and watch the three
+  numbers. Then hit record and hand the downloaded .wav back to Claude.
+</p>
+
+<script type="module">
+import { detectPitch } from './src/audio/pitch.ts'
+
+const $ = (id) => document.getElementById(id)
+const log = (m) => { $('log').textContent += m + '\n'; $('log').scrollTop = 1e9 }
+
+let ctx, analyser, buf, stream
+// Peak-hold, because a pluck's best frames flash past faster than you can read.
+let holdClarity = 0, holdRms = 0, holdAt = 0
+
+$('start').onclick = async () => {
+  stream = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+  })
+  ctx = new AudioContext()
+  await ctx.resume()
+  analyser = ctx.createAnalyser()
+  analyser.fftSize = 4096
+  analyser.smoothingTimeConstant = 0
+  ctx.createMediaStreamSource(stream).connect(analyser)
+  buf = new Float32Array(analyser.fftSize)
+
+  $('dev').textContent = stream.getAudioTracks()[0].label || '(unnamed)'
+  $('sr').textContent = ctx.sampleRate + ' Hz'
+  $('start').disabled = true
+  $('rec').disabled = false
+  log('mic open — ' + ctx.sampleRate + ' Hz — ' + stream.getAudioTracks()[0].label)
+  tick()
+}
+
+function tick() {
+  analyser.getFloatTimeDomainData(buf)
+  const r = detectPitch(buf, ctx.sampleRate)
+  const now = performance.now()
+  // Hold the best frame for a second so a decaying pluck stays readable.
+  if (r.rms > holdRms || now - holdAt > 1000) { holdRms = r.rms; holdClarity = r.clarity; holdAt = now }
+  const db = r.rms > 0 ? 20 * Math.log10(r.rms) : -99
+  $('lvl').style.width = Math.max(0, Math.min(100, (db + 60) / 60 * 100)) + '%'
+  $('rms').textContent = r.rms.toFixed(5) + '   (peak ' + holdRms.toFixed(5) + ')'
+  $('clar').textContent = r.clarity.toFixed(3) + '   (peak ' + holdClarity.toFixed(3) + ')'
+  $('freq').textContent = r.freq ? r.freq.toFixed(1) + ' Hz' : '—'
+  requestAnimationFrame(tick)
+}
+
+$('rec').onclick = async () => {
+  $('rec').disabled = true
+  const chunks = []
+  const node = ctx.createScriptProcessor(4096, 1, 1)
+  node.onaudioprocess = (e) => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)))
+  ctx.createMediaStreamSource(stream).connect(node)
+  node.connect(ctx.destination)   // keep the node pulled; it emits nothing
+  log('recording 5s — play each open string in turn…')
+  await new Promise((r) => setTimeout(r, 5000))
+  node.disconnect()
+
+  let len = 0
+  for (const c of chunks) len += c.length
+  const all = new Float32Array(len)
+  let o = 0
+  for (const c of chunks) { all.set(c, o); o += c.length }
+
+  let peak = 0
+  for (const v of all) peak = Math.max(peak, Math.abs(v))
+  log(`captured ${(len / ctx.sampleRate).toFixed(2)}s, ${len} samples, peak amplitude ${peak.toFixed(5)}`)
+
+  const url = URL.createObjectURL(new Blob([wav(all, ctx.sampleRate)], { type: 'audio/wav' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'guitar-capture.wav'
+  a.click()
+  log('saved guitar-capture.wav')
+  $('rec').disabled = false
+}
+
+/** 32-bit float WAV, so nothing is lost to quantisation before analysis. */
+function wav(samples, rate) {
+  const b = new ArrayBuffer(44 + samples.length * 4)
+  const v = new DataView(b)
+  const str = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)) }
+  str(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 4, true); str(8, 'WAVE')
+  str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 3, true); v.setUint16(22, 1, true)
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 4, true)
+  v.setUint16(32, 4, true); v.setUint16(34, 32, true)
+  str(36, 'data'); v.setUint32(40, samples.length * 4, true)
+  for (let i = 0; i < samples.length; i++) v.setFloat32(44 + i * 4, samples[i], true)
+  return b
+}
+</script>

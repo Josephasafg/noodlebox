@@ -1,15 +1,32 @@
+/*
+ * Every colour in the app resolves through a token here, so a theme is a
+ * palette swap and nothing else. `data-theme` is written on <html> by the
+ * bootstrap in index.html and by useTheme; it is always 'light' or 'dark' —
+ * "follow the system" is resolved in JS, which keeps one dark block here
+ * instead of a copy under prefers-color-scheme.
+ */
 :root {
+  /* Form controls, scrollbars and the canvas the browser paints behind us. */
+  color-scheme: light;
+
   /* ink */
   --ink: #2a1e3a;
   --ink-chip: #5a4a75;
   --ink-pill: #6a597d;
   --ink-muted: #8a7aa6;
+  /* Sits on an accent gradient, so it stays white in both themes. */
+  --ink-on-accent: #fff;
+  /* Reads on top of a solid --ink fill, so it flips with the palette. */
+  --ink-inverse: #fff;
 
   /* surfaces */
+  /* The gradient's first stop: Safari tints its own bars with a flat colour. */
+  --bg-base: #fef3ec;
   --bg-gradient: linear-gradient(160deg, #fef3ec 0%, #f6e8f4 60%, #e8ecfb 100%);
   --blob-peach: #ffd0b8;
   --blob-lilac: #e7ccf6;
   --blob-sky: #c9d8fb;
+  --blob-opacity: 0.7;
 
   /* glass */
   --glass-fill-top: rgba(255, 255, 255, 0.7);
@@ -22,6 +39,83 @@
   --glass-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.85),
     0 30px 70px -30px rgba(90, 60, 120, 0.3);
+  --glass-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+
+  /*
+   * Liquid glass: the floating chrome of the phone layouts. A clear body, a
+   * lens that deepens whatever colour is behind it, and a lit rim — brightest
+   * at the top left, answered faintly at the bottom right — for thickness.
+   */
+  --lg-fill: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.62),
+    rgba(255, 255, 255, 0.34)
+  );
+  /* Sheets carry small type, so they are the same material poured thicker. */
+  --lg-sheet: linear-gradient(
+    170deg,
+    rgba(255, 252, 251, 0.86),
+    rgba(250, 244, 252, 0.78)
+  );
+  --lg-edge: rgba(255, 255, 255, 0.55);
+  --lg-rim:
+    inset 1.5px 1.5px 1px -1px rgba(255, 255, 255, 0.95),
+    inset -1.5px -1.5px 1px -1px rgba(255, 255, 255, 0.7),
+    inset 0 -8px 14px -10px rgba(194, 135, 240, 0.35);
+  --lg-cast: 0 12px 32px -10px rgba(90, 60, 120, 0.34), 0 2px 6px rgba(90, 60, 120, 0.1);
+  --lens-chrome: blur(18px) saturate(1.8);
+  --lens-sheet: blur(32px) saturate(1.7);
+  --lens-panel: blur(18px) saturate(1.1);
+
+  /* Panel and popover bodies. A popover has to stay legible over the drifting
+     blobs, so it is far more opaque than a panel. */
+  --glass-panel: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.72),
+    rgba(255, 255, 255, 0.36)
+  );
+  --glass-pop: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.95),
+    rgba(255, 255, 255, 0.88)
+  );
+  --glass-dialog: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.97),
+    rgba(255, 255, 255, 0.9)
+  );
+  /* The two centred drawers. Same veil as the page card in light; in dark it
+     has to be near-opaque, or the neck behind it reads straight through. */
+  --glass-drawer: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.7),
+    rgba(255, 255, 255, 0.3)
+  );
+
+  /* Raised surfaces, faintest to most solid: rows and chips at 1–2, inputs
+     and cards at 3–4. Only 4 is opaque enough to carry body text on its own,
+     which is why it goes solid rather than white-on-glass in dark. */
+  --surface-1: rgba(255, 255, 255, 0.5);
+  --surface-2: rgba(255, 255, 255, 0.65);
+  --surface-3: rgba(255, 255, 255, 0.78);
+  --surface-4: rgba(255, 255, 255, 0.92);
+  --glass-hover: rgba(255, 255, 255, 0.75);
+  --glass-active: rgba(255, 255, 255, 0.88);
+
+  /* Ink at low alpha: hairlines, zebra washes, tracks. */
+  --wash-1: rgba(58, 42, 74, 0.04);
+  --wash-2: rgba(58, 42, 74, 0.08);
+  --rule: rgba(58, 42, 74, 0.14);
+  --rule-soft: rgba(42, 30, 58, 0.06);
+  --track: rgba(58, 42, 74, 0.18);
+
+  /* overlays */
+  --scrim: rgba(42, 30, 58, 0.28);
+  /* A scrim that only has to dim, not hide — the fretboard stays readable. */
+  --scrim-veil: rgba(255, 255, 255, 0.25);
+  --shadow-cast: rgba(90, 60, 120, 0.4);
+  --shadow-cast-soft: rgba(90, 60, 120, 0.2);
+  --shadow-accent: rgba(184, 83, 26, 0.45);
 
   /* accents */
   --accent-gradient: linear-gradient(135deg, #ff8a65, #c287f0);
@@ -29,6 +123,10 @@
   --accent-peach: #ff8a65;
   --accent-pink: #ff6a8a;
   --accent-lilac: #c287f0;
+  /* Accent-tinted text on an accent-tinted pill. */
+  --accent-peach-ink: #b5502f;
+  --accent-lilac-ink: #7b4ba8;
+  --accent-rose-ink: #a83744;
 
   /* tuner status */
   --tune-flat: #e35d6a;
@@ -46,10 +144,26 @@
   --fb-fret: rgba(58, 42, 74, 0.16);
   --fb-string: rgba(58, 42, 74, 0.38);
   --fb-inlay: rgba(60, 40, 80, 0.12);
+  /* The wash behind the highlighted position, and an unfretted note bubble. */
+  --fb-range: #ffffff;
+  --fb-note-fill: #ffffff;
 
   /* type */
   --sans: 'Inter', system-ui, -apple-system, sans-serif;
   --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* Smallest size small print may shrink to; raised on touch screens. */
+  --type-floor: 0px;
+
+  /* motion */
+  --ease-spring: cubic-bezier(0.34, 1.5, 0.64, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Where a phone's floating controls sit, clear of the notch and home bar. */
+  --dock-gap: max(12px, calc(env(safe-area-inset-bottom) - 10px));
+  --strip-top: max(8px, env(safe-area-inset-top));
+  --side-l: max(16px, env(safe-area-inset-left));
+  --side-r: max(16px, env(safe-area-inset-right));
 
   /* rhythm */
   --space-1: 4px;
@@ -66,4 +180,121 @@
   --r-glass-outer: 36px;
   --r-glass-inner: 26px;
   --r-range: 20px;
+}
+
+/*
+ * Dark. The glass idiom inverts: instead of white veils over a bright wash,
+ * surfaces are faint white films over a deep plum ground, and the frosted
+ * blur does the rest. Accents are unchanged — peach and lilac carry over —
+ * but anything that was dark ink at low alpha becomes white at low alpha.
+ */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* ink */
+  --ink: #f0eaf8;
+  --ink-chip: #cfc3e2;
+  --ink-pill: #c1b4d6;
+  --ink-muted: #9084a8;
+  --ink-inverse: #241c33;
+
+  /* surfaces */
+  --bg-base: #1b1526;
+  --bg-gradient: linear-gradient(160deg, #1b1526 0%, #211a2f 55%, #171b2c 100%);
+  --blob-peach: #7a3c26;
+  --blob-lilac: #4b2b6b;
+  --blob-sky: #24346a;
+  /* The blobs are the only light source down here; at light-mode strength
+     they wash the panels out. */
+  --blob-opacity: 0.45;
+
+  /* glass */
+  --glass-fill-top: rgba(255, 255, 255, 0.08);
+  --glass-fill-bottom: rgba(255, 255, 255, 0.03);
+  --glass-inner: rgba(255, 255, 255, 0.04);
+  --glass-border: rgba(255, 255, 255, 0.13);
+  --glass-border-soft: rgba(255, 255, 255, 0.1);
+  --glass-pill: rgba(255, 255, 255, 0.07);
+  --glass-chip: rgba(255, 255, 255, 0.08);
+  --glass-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 30px 70px -30px rgba(0, 0, 0, 0.7);
+  --glass-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+
+  --lg-fill: linear-gradient(
+    160deg,
+    rgba(92, 76, 124, 0.5),
+    rgba(52, 41, 74, 0.42)
+  );
+  --lg-sheet: linear-gradient(
+    170deg,
+    rgba(52, 42, 72, 0.88),
+    rgba(34, 27, 49, 0.84)
+  );
+  --lg-edge: rgba(255, 255, 255, 0.12);
+  --lg-rim:
+    inset 1.5px 1.5px 1px -1px rgba(255, 255, 255, 0.38),
+    inset -1.5px -1.5px 1px -1px rgba(255, 255, 255, 0.18),
+    inset 0 -8px 14px -10px rgba(194, 135, 240, 0.28);
+  --lg-cast: 0 14px 34px -10px rgba(0, 0, 0, 0.65), 0 2px 6px rgba(0, 0, 0, 0.3);
+
+  --glass-panel: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.08),
+    rgba(255, 255, 255, 0.03)
+  );
+  --glass-pop: linear-gradient(180deg, #2b2239 0%, #251d33 100%);
+  --glass-dialog: linear-gradient(180deg, #2e2540 0%, #261e35 100%);
+  --glass-drawer: linear-gradient(
+    180deg,
+    rgba(45, 36, 62, 0.94),
+    rgba(35, 27, 49, 0.9)
+  );
+
+  --surface-1: rgba(255, 255, 255, 0.05);
+  --surface-2: rgba(255, 255, 255, 0.08);
+  --surface-3: rgba(255, 255, 255, 0.12);
+  /* Solid, not a film: a toast or an input has to hold its own text. */
+  --surface-4: #382d4e;
+  --glass-hover: rgba(255, 255, 255, 0.13);
+  --glass-active: rgba(255, 255, 255, 0.18);
+
+  --wash-1: rgba(255, 255, 255, 0.04);
+  --wash-2: rgba(255, 255, 255, 0.07);
+  --rule: rgba(255, 255, 255, 0.12);
+  --rule-soft: rgba(255, 255, 255, 0.07);
+  --track: rgba(255, 255, 255, 0.16);
+
+  /* overlays */
+  --scrim: rgba(8, 5, 14, 0.62);
+  --scrim-veil: rgba(8, 5, 14, 0.35);
+  --shadow-cast: rgba(0, 0, 0, 0.7);
+  --shadow-cast-soft: rgba(0, 0, 0, 0.5);
+  --shadow-accent: rgba(0, 0, 0, 0.6);
+
+  /* accents */
+  --accent-peach-ink: #ffb59c;
+  --accent-lilac-ink: #dcb4f9;
+  --accent-rose-ink: #ff9aa5;
+
+  /* tuner status — lifted so they read against the dark ground */
+  --tune-flat: #ff7b86;
+  --tune-warn: #ffb972;
+  --tune-good: #3fd69c;
+
+  /* tab notation */
+  --tab-line: rgba(255, 255, 255, 0.3);
+  --tab-bar: rgba(255, 255, 255, 0.2);
+  --tab-mark: rgba(240, 234, 248, 0.72);
+  --tab-bg: rgba(30, 23, 42, 0.92);
+
+  /* fretboard ink */
+  --fb-nut: #cabbdd;
+  --fb-fret: rgba(255, 255, 255, 0.16);
+  --fb-string: rgba(255, 255, 255, 0.34);
+  --fb-inlay: rgba(255, 255, 255, 0.1);
+  /* Dimmer than it looks: the wash is drawn at half opacity over the neck,
+     and a light lilac at this size reads as a block rather than a highlight. */
+  --fb-range: #6d5a99;
+  --fb-note-fill: #2e2540;
 }

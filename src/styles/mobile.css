@@ -1,0 +1,248 @@
+/*
+ * The phone forms of the pieces several components share: the triggers that make
+ * up the dock, and the sheets they open. Components opt in with `data-dock` and
+ * `data-sheet`; an attribute scoped by another outranks their own single-class
+ * rules, so nothing here depends on the order stylesheets load in.
+ *
+ * Phone widths are 600px and below; a phone on its side is 520px tall or less.
+ */
+
+@media (pointer: coarse) {
+  :root {
+    --type-floor: 11px;
+  }
+
+  /* Safari zooms the page into any field set smaller than this. */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (max-width: 600px), (max-height: 520px) and (orientation: landscape) {
+  /* A tab runs to dozens of screens, and blurring a pane that tall stalls the
+     scroll. Only the smooth page gradient is behind it, so nothing is lost. */
+  :root {
+    --lens-panel: none;
+  }
+}
+
+/* ===== dock ===== */
+
+[data-dock='icon'] {
+  display: inline-flex;
+}
+
+[data-dock='icon'] svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 600px), (max-height: 520px) and (orientation: landscape) {
+  .app__tabs [data-dock='item'] {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: auto;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    color: var(--ink-chip);
+    background: none;
+    border: none;
+    border-radius: var(--r-pill);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    transition: background 200ms ease, transform 380ms var(--ease-spring);
+  }
+  .app__tabs [data-dock='item']:active,
+  .app__tabs [data-dock='item'][aria-expanded='true'] {
+    background: var(--glass-hover);
+  }
+  .app__tabs [data-dock='item']:active {
+    transform: scale(0.94);
+    transition-duration: 90ms;
+  }
+  .app__tabs [data-dock='item'] [data-dock='extra'] {
+    display: none;
+  }
+  .app__tabs [data-dock='item'] [data-dock='icon'] {
+    align-items: center;
+    height: 24px;
+    font-size: 19px;
+    line-height: 24px;
+  }
+  .app__tabs [data-dock='icon'] svg {
+    width: 22px;
+    height: 22px;
+  }
+  .app__tabs [data-dock='item'] [data-dock='label'] {
+    display: block;
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 13px;
+  }
+  .app__tabs [data-dock='item'] [data-dock='badge'] {
+    position: absolute;
+    top: 3px;
+    left: calc(50% + 6px);
+    line-height: 14px;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .app__tabs [data-dock='item'] {
+    flex: none;
+    width: 48px;
+  }
+  .app__tabs [data-dock='item'] [data-dock='label'] {
+    display: none;
+  }
+}
+
+/* ===== sheets ===== */
+
+[data-sheet='grabber'] {
+  display: none;
+}
+
+@keyframes sheet-fade-in {
+  from { opacity: 0; }
+}
+@keyframes sheet-fade-out {
+  to { opacity: 0; }
+}
+@keyframes sheet-up {
+  from { translate: 0 calc(100% + 24px); }
+}
+@keyframes sheet-down {
+  to { translate: 0 calc(100% + 24px); }
+}
+@keyframes sheet-from-side {
+  from { translate: calc(100% + 24px) 0; }
+}
+@keyframes sheet-to-side {
+  to { translate: calc(100% + 24px) 0; }
+}
+
+/* The lifeless copy Portal leaves behind to play a sheet's way out. */
+[data-ghost] {
+  pointer-events: none;
+}
+[data-ghost] * {
+  animation: none !important;
+}
+[data-ghost] [data-sheet] {
+  animation: sheet-fade-out 220ms ease forwards !important;
+}
+
+@media (max-width: 600px), (max-height: 520px) and (orientation: landscape) {
+  html:has([data-sheet='panel']) {
+    overflow: hidden;
+  }
+
+  [data-portal] [data-sheet='scrim'] {
+    inset: 0;
+    background: var(--scrim);
+    /* The sheet is the glass; blurring the whole page behind it as well costs a
+       second full-screen pass and leaves the lens nothing to work on. */
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    touch-action: none;
+    animation: sheet-fade-in 260ms ease;
+  }
+
+  [data-portal] [data-sheet='panel']:not([data-full]) {
+    max-width: none;
+    transform: none;
+    background: var(--lg-sheet);
+    border: 0.5px solid var(--lg-edge);
+    -webkit-backdrop-filter: var(--lens-sheet);
+    backdrop-filter: var(--lens-sheet);
+    box-shadow: var(--lg-rim), var(--lg-cast);
+    overscroll-behavior: contain;
+  }
+  [data-sheet='panel'] * {
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 600px) {
+  [data-portal] [data-sheet='panel'] {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: max(8px, calc(env(safe-area-inset-bottom) - 18px));
+    transform: none;
+    width: auto;
+    max-height: calc(100dvh - env(safe-area-inset-top) - 32px);
+    padding: 30px 18px 20px;
+    border-radius: 34px;
+    transition: translate 380ms var(--ease-sheet);
+    animation: sheet-up 440ms var(--ease-sheet);
+  }
+  [data-portal] [data-full] {
+    background: var(--lg-sheet);
+    border: 0.5px solid var(--lg-edge);
+    -webkit-backdrop-filter: var(--lens-sheet);
+    backdrop-filter: var(--lens-sheet);
+    box-shadow: var(--lg-rim), var(--lg-cast);
+  }
+  [data-ghost] [data-sheet='panel'] {
+    animation: sheet-down 280ms cubic-bezier(0.4, 0, 0.9, 0.6) forwards !important;
+  }
+
+  [data-sheet='grabber'] {
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    height: 28px;
+    padding-top: 8px;
+    touch-action: none;
+    cursor: grab;
+  }
+  [data-sheet='grabber']::before {
+    content: '';
+    width: 36px;
+    height: 5px;
+    border-radius: var(--r-pill);
+    background: var(--track);
+  }
+}
+
+/* A phone on its side has width to spare and no height, so the sheet docks to
+   the edge and leaves the neck in view beside it. */
+@media (max-height: 520px) and (orientation: landscape) {
+  [data-portal] [data-sheet='scrim'] {
+    background: var(--scrim-veil);
+  }
+  [data-portal] [data-sheet='panel']:not([data-full]) {
+    top: 8px;
+    left: auto;
+    right: max(8px, calc(env(safe-area-inset-right) - 8px));
+    bottom: 8px;
+    width: min(440px, 62vw);
+    height: auto;
+    max-height: none;
+    padding: 16px;
+    border-radius: 28px;
+    animation: sheet-from-side 380ms var(--ease-sheet);
+  }
+  [data-ghost] [data-sheet='panel']:not([data-full]) {
+    animation: sheet-to-side 260ms cubic-bezier(0.4, 0, 0.9, 0.6) forwards !important;
+  }
+  [data-sheet='grabber'] {
+    display: none;
+  }
+}
