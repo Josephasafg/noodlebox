@@ -11,6 +11,7 @@ import { sheetHasWords } from './chords/types'
 import { LibraryBrowser } from './components/LibraryBrowser'
 import { ShapeNamer } from './components/ShapeNamer'
 import { Tuner } from './components/Tuner'
+import { Dock } from './components/Dock'
 import { ThemeToggle } from './components/ThemeToggle'
 import { LoadingIcon, PlayIcon, StopIcon } from './components/icons'
 import { useScaleState } from './hooks/useScaleState'
@@ -363,7 +364,7 @@ export function App() {
           <span className="app__brand">noodlebox</span>
         </div>
         <div className="app__navRight">
-          <div className="app__tabs">
+          <Dock>
             <ScaleMenu
               keyPc={key}
               scale={scale}
@@ -417,7 +418,7 @@ export function App() {
               />
             )}
             <Tuner />
-          </div>
+          </Dock>
           <button
             type="button"
             className={`app__playPill ${playback.source !== null ? 'is-on' : ''}`}

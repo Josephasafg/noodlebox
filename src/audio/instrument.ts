@@ -19,6 +19,9 @@ export function midiToNoteName(midi: number): string {
   return `${NOTE_NAMES[midi % 12]}${octave}`
 }
 
+/** Bundled with the app, so it sounds without a connection. */
+const GUITAR_SAMPLES = `${import.meta.env.BASE_URL}sounds/acoustic_guitar_steel-mp3.js`
+
 let context: AudioContext | null = null
 let loading: Promise<Soundfont> | null = null
 
@@ -35,7 +38,7 @@ function getContext(): AudioContext {
 async function load(ctx: AudioContext): Promise<Soundfont> {
   const { Soundfont: SoundfontCtor } = await import('smplr')
   const guitar = new SoundfontCtor(ctx, {
-    instrument: 'acoustic_guitar_steel',
+    instrumentUrl: GUITAR_SAMPLES,
   }) as unknown as Soundfont
   await guitar.loaded()
   return guitar
@@ -54,7 +57,7 @@ export async function readyInstrument(): Promise<{ guitar: Soundfont; context: A
   const ctx = getContext()
   const awake = wake(ctx)
   loading ??= load(ctx).catch((problem: unknown) => {
-    // A dropped connection must not leave the app silent until it is reloaded.
+    // One failed load must not leave the app silent until it is reloaded.
     loading = null
     throw problem
   })

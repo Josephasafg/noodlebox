@@ -12,6 +12,18 @@
     --type-floor: 11px;
   }
 
+  /* Holding a finger on a control is not asking to copy the nearest words. */
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  input,
+  textarea {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
   /* Safari zooms the page into any field set smaller than this. */
   input,
   select,
@@ -59,15 +71,12 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     box-shadow: none;
-    transition: background 200ms ease, transform 380ms var(--ease-spring);
+    transition: color 160ms ease, transform 380ms var(--ease-spring);
   }
-  .app__tabs [data-dock='item']:active,
-  .app__tabs [data-dock='item'][aria-expanded='true'] {
-    background: var(--glass-hover);
-  }
-  .app__tabs [data-dock='item']:active {
-    transform: scale(0.94);
-    transition-duration: 90ms;
+  /* Under the lens: magnified, as anything beneath a drop of glass would be. */
+  .app__tabs [data-dock='item'][data-under] {
+    color: var(--ink);
+    transform: scale(1.12);
   }
   .app__tabs [data-dock='item'] [data-dock='extra'] {
     display: none;

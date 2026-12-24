@@ -124,6 +124,10 @@
   display: contents;
 }
 
+.app__lens {
+  display: none;
+}
+
 .app__playPill {
   display: inline-flex;
   align-items: center;
@@ -344,9 +348,36 @@
     gap: 8px;
   }
   .app__tabs {
+    position: relative;
     display: flex;
     align-items: stretch;
     padding: 4px;
+    /* The bar follows a finger itself, so a slide must not scroll the page. */
+    touch-action: none;
+  }
+
+  /* The drop of glass that rides under the finger, swelling past the bar. Its
+     place comes from Dock.tsx as `translate`; growing and fading are done here
+     through other properties, so each keeps its own pace. */
+  .app__lens {
+    position: absolute;
+    display: block;
+    top: -5px;
+    bottom: -5px;
+    left: 0;
+    border-radius: var(--r-pill);
+    background: var(--lg-lens);
+    border: 0.5px solid var(--lg-edge);
+    box-shadow: var(--lg-rim), var(--lg-cast);
+    opacity: 0;
+    scale: 0.8;
+    pointer-events: none;
+    transition: opacity 260ms ease, scale 380ms var(--ease-spring), translate 260ms var(--ease-sheet);
+  }
+  [data-sliding] > .app__lens {
+    opacity: 1;
+    scale: 1.04;
+    transition: opacity 120ms ease, scale 380ms var(--ease-spring), translate 50ms linear;
   }
   .app__tabs,
   .app__playPill,

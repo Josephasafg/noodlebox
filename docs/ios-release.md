@@ -29,4 +29,5 @@ Profiles → Identifiers. It is fixed for good once a build is uploaded.
 
 Importing from chord sites and video links goes through the dev server, so
 neither works here. The library is kept on the phone, separate from the one on
-your computer. Guitar samples and fonts need a connection.
+your computer. Everything else works offline: the guitar samples
+(`public/sounds`) and the fonts are bundled.
